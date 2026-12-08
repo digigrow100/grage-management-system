@@ -252,7 +252,10 @@ export function AddCustomerButton({
       return;
     }
 
-    setCustomerDraft(Object.fromEntries(formData.entries()) as Record<string, string>);
+    setCustomerDraft({
+      ...(Object.fromEntries(formData.entries()) as Record<string, string>),
+      emailOptIn: formData.get("emailOptIn") === "on" ? "on" : "off",
+    });
     setCustomerId(result.id ?? customerId);
     setCustomerName(fullName);
     setStep("vehicle");
@@ -851,7 +854,12 @@ export function AddCustomerButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button type="button" onClick={() => { setError(null); setStep("vehicle"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
+              <button type="button" onClick={(event) => {
+                const form = event.currentTarget.form;
+                if (form) setBookingDraft(Object.fromEntries(new FormData(form).entries()) as Record<string, string>);
+                setError(null);
+                setStep("vehicle");
+              }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}

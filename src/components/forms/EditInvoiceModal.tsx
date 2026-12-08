@@ -266,11 +266,11 @@ export function EditInvoiceButton({
                     <TextInput
                       aria-label="Quantity"
                       type="number"
-                      min="1"
-                      step="1"
+                      min="0.01"
+                      step="0.01"
                       value={li.quantity}
                       onChange={(e) =>
-                        updateLineItem(li.id, { quantity: Number(e.target.value) || 1 })
+                        updateLineItem(li.id, { quantity: Number(e.target.value) || 0.01 })
                       }
                     />
                   </div>
