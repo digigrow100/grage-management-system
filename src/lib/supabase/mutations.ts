@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "./server";
 import { getCurrentGarageId } from "./garage";
@@ -1114,6 +1115,56 @@ export interface JobLinesInput {
 
 export async function updateJobLines(jobId: string, input: JobLinesInput): Promise<MutationResult> {
   return saveJobLines(jobId, input, false);
+}
+
+/** Save wizard parts and make each new, directly entered part available in Inventory. */
+export async function updateJobLinesAndCatalogParts(
+  jobId: string,
+  input: JobLinesInput
+): Promise<MutationResult> {
+  const customParts = input.partLines.filter((line) => !line.partId && line.description.trim());
+  if (customParts.length > 0) {
+    try {
+      await requirePermission("manageStock");
+    } catch (error) {
+      if (error instanceof PermissionError) return { error: "Inventory access is required to add a new item." };
+      throw error;
+    }
+  }
+
+  const saved = await saveJobLines(jobId, input, false);
+  if (saved.error || customParts.length === 0) return saved;
+
+  const supabase = await createClient();
+  const garageId = await getCurrentGarageId();
+  const seen = new Set<string>();
+  for (const line of customParts) {
+    const name = line.description.trim();
+    const key = name.toLocaleLowerCase("en-GB");
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const { data: existing, error: lookupError } = await supabase.from("parts")
+      .select("id").eq("garage_id", garageId).eq("name", name).limit(1);
+    if (lookupError) return { error: "Job items saved, but the Inventory item could not be checked. Try saving again." };
+    if (existing?.length) continue;
+
+    const sku = `AUTO-${createHash("sha256").update(`${garageId}:${key}`).digest("hex").slice(0, 20).toUpperCase()}`;
+    const { error: insertError } = await supabase.from("parts").upsert({
+      garage_id: garageId,
+      sku,
+      name,
+      product_type: "part",
+      stock_level: 0,
+      reorder_level: 0,
+      cost_price: 0,
+      sell_price: line.unitPrice,
+    }, { onConflict: "sku", ignoreDuplicates: true });
+    if (insertError) return { error: "Job items saved, but the new Inventory item could not be added. Try saving again." };
+  }
+
+  revalidatePath("/inventory");
+  return {};
 }
 
 export async function appendJobPartLines(

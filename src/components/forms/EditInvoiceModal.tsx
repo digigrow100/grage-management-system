@@ -87,7 +87,7 @@ export function EditInvoiceButton({
     setSubmitting(true);
     setError(null);
 
-    // Lines added via "Add line" this session carry a client-only
+    // Lines added via "Add item" this session carry a client-only
     // draft_ id — anything else came from the invoice's existing record.
     // Captured before the save so a single linked job can be offered just
     // the new ones, not a duplicate of the whole invoice.
@@ -244,7 +244,7 @@ export function EditInvoiceButton({
                 onClick={addLineItem}
                 className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent-600 transition-colors hover:bg-accent-50"
               >
-                <Plus size={14} /> Add line
+                <Plus size={14} /> Add item
               </button>
             </div>
             <div className="space-y-2.5">

@@ -301,7 +301,7 @@ export function CreateInvoiceButton({
                 onClick={addLineItem}
                 className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent-600 transition-colors hover:bg-accent-50"
               >
-                <Plus size={14} /> Add line
+                <Plus size={14} /> Add item
               </button>
             </div>
             <div className="space-y-2.5">

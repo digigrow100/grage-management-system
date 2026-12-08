@@ -25,7 +25,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FieldGroup, FieldSection, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { ServiceSpecificFields } from "@/components/forms/ServiceSpecificFields";
 import { AddressAutocomplete, EMPTY_ADDRESS, type AddressValue } from "@/components/forms/AddressAutocomplete";
-import { addBooking, addInvoice, updateBookingFromWizard, updateJobLines } from "@/lib/supabase/mutations";
+import { addBooking, addInvoice, updateBookingFromWizard, updateJobLinesAndCatalogParts } from "@/lib/supabase/mutations";
 import { JOB_TYPES, JOB_TYPE_LABELS } from "@/lib/job-types";
 import { JOB_PRIORITIES, JOB_PRIORITY_LABELS } from "@/lib/job-status";
 import {
@@ -300,7 +300,7 @@ export function BookJobButton({
     const cleanLabour = labourLines.filter((l) => l.description.trim());
     const cleanParts = partLines.filter((l) => l.description.trim());
 
-    const result = await updateJobLines(jobId, {
+    const result = await updateJobLinesAndCatalogParts(jobId, {
       labourLines: cleanLabour.map(({ description, hours, rate }) => ({ description, hours, rate })),
       partLines: cleanParts.map(({ partId, description, quantity, unitPrice }) => ({
         partId,
@@ -726,10 +726,10 @@ export function BookJobButton({
                   onClick={() => setPartLines((lines) => [...lines, newPartLine()])}
                   className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent-600 transition-colors hover:bg-accent-50"
                 >
-                  <Plus size={14} /> Add part
+                  <Plus size={14} /> Add item
                 </button>
               </div>
-              <p className="mb-2 text-xs text-slate-500">Choose a stock part or enter a custom part, quantity and price per item.</p>
+              <p className="mb-2 text-xs text-slate-500">Type an item name directly. New items are added to Inventory when saved.</p>
               <div className="space-y-2.5">
                 {partLines.map((line) => (
                   <div
@@ -737,24 +737,27 @@ export function BookJobButton({
                     className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
                   >
                     <div className="col-span-12 sm:col-span-4">
-                      <span className="mb-1 block text-xs text-slate-500">Stock part</span>
-                      <Select aria-label="Stock part" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
-                        <option value="">Custom / not in inventory</option>
+                      <span className="mb-1 block text-xs text-slate-500">Item name</span>
+                      <TextInput
+                        aria-label="Item name"
+                        placeholder="Type item name"
+                        value={line.description}
+                        onChange={(e) => updatePartLine(line.id, {
+                          description: e.target.value,
+                          partId: line.partId && e.target.value !== partById.get(line.partId)?.name ? null : line.partId,
+                        })}
+                      />
+                    </div>
+                    <div className="col-span-12 sm:col-span-3">
+                      <span className="mb-1 block text-xs text-slate-500">Existing stock item (optional)</span>
+                      <Select aria-label="Existing stock item" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
+                        <option value="">New item</option>
                         {parts.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name} ({p.sku})
                           </option>
                         ))}
                       </Select>
-                    </div>
-                    <div className="col-span-12 sm:col-span-3">
-                      <span className="mb-1 block text-xs text-slate-500">Part name</span>
-                      <TextInput
-                        aria-label="Part description"
-                        placeholder="Part name"
-                        value={line.description}
-                        onChange={(e) => updatePartLine(line.id, { description: e.target.value })}
-                      />
                     </div>
                     <div className="col-span-4 sm:col-span-2">
                       <span className="mb-1 block text-xs text-slate-500">Quantity</span>
@@ -794,7 +797,7 @@ export function BookJobButton({
                 ))}
                 {partLines.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">
-                    No parts allocated yet. Click &ldquo;Add part&rdquo; to add one.
+                    No items added yet. Click &ldquo;Add item&rdquo; to add one.
                   </p>
                 ) : null}
               </div>
@@ -893,7 +896,7 @@ export function BookJobButton({
                   onClick={addInvoiceLine}
                   className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent-600 transition-colors hover:bg-accent-50"
                 >
-                  <Plus size={14} /> Add line
+                  <Plus size={14} /> Add item
                 </button>
               </div>
               <div className="space-y-2.5">
