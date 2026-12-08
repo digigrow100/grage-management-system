@@ -23,6 +23,11 @@ export function BookingRequestForm({ token }: { token: string }) {
       setError("Enter an email address or phone number so the garage can contact you.");
       return;
     }
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    if (customerPhone && (!/^\+?[0-9() .-]+$/.test(customerPhone) || phoneDigits.length < 7 || phoneDigits.length > 15)) {
+      setError("Enter a valid phone number.");
+      return;
+    }
     if (preferredTime && !preferredDate) {
       setError("Choose a preferred date when entering a time.");
       return;
