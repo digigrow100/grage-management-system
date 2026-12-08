@@ -220,7 +220,7 @@ export function CreateEstimateButton({
                     <TextInput
                       aria-label="Quantity"
                       type="number"
-                      min="0"
+                      min="0.5"
                       step="0.5"
                       value={l.quantity}
                       onChange={(e) => updateLine(l.id, { quantity: Number(e.target.value) || 0 })}

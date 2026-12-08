@@ -3060,6 +3060,22 @@ function estimateTotals(lines: EstimateLineInput[], vatRate: number) {
 }
 
 export async function createEstimate(input: EstimateInput): Promise<MutationResult> {
+  if (!input.customerId) return { error: "Select a customer." };
+  if (!input.issueDate || Number.isNaN(Date.parse(input.issueDate))) {
+    return { error: "Enter a valid issue date." };
+  }
+  if (input.validUntil && (Number.isNaN(Date.parse(input.validUntil)) || input.validUntil < input.issueDate)) {
+    return { error: "Valid until must be on or after the issue date." };
+  }
+  if (!Number.isFinite(input.vatRate) || input.vatRate < 0 || input.vatRate > 100) {
+    return { error: "VAT rate must be between 0 and 100%." };
+  }
+  if (input.lines.length === 0 || input.lines.some((line) =>
+    !line.description.trim() || !Number.isFinite(line.quantity) || line.quantity <= 0 ||
+    !Number.isFinite(line.unitPrice) || line.unitPrice < 0
+  )) {
+    return { error: "Each estimate line needs a description, positive quantity and non-negative price." };
+  }
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
 
