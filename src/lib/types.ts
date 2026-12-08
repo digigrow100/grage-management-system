@@ -85,8 +85,6 @@ export interface Customer {
   latitude?: number | null;
   longitude?: number | null;
   emailOptIn?: boolean;
-  smsOptIn?: boolean;
-  marketingOptIn?: boolean;
 }
 
 /** Display name per spec 5.4: business name, else first+last, else full_name. */

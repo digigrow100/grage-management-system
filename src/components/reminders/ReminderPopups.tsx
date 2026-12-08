@@ -99,6 +99,7 @@ export function ReminderPopups({
 
     for (const inv of invoices) {
       if (inv.status !== "sent" && inv.status !== "overdue") continue;
+      if (invoiceTotals(inv).total <= 0) continue;
       const dueMs = new Date(inv.dueDate).getTime();
       if (Number.isNaN(dueMs)) continue;
       if (inv.status !== "overdue" && dueMs > now) continue;

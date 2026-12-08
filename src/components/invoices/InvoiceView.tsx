@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Download, Loader2, Send } from "lucide-react";
 import { InvoicePaper, A4_WIDTH_PX, A4_HEIGHT_PX } from "./InvoicePaper";
 import { EditInvoiceButton } from "@/components/forms/EditInvoiceModal";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { RecordPaymentButton } from "@/components/invoices/RecordPaymentModal";
 import { CreateCreditNoteButton } from "@/components/invoices/CreateCreditNoteModal";
 import { convertEstimateToInvoice, deleteInvoice, updateInvoiceStatus } from "@/lib/supabase/mutations";
+import { sendInvoiceEmail } from "@/lib/invoices/send-invoice-email";
 import type { Customer, GarageSettings, Invoice, InvoiceStatus, Vehicle } from "@/lib/types";
 
 // The database marks the invoice paid when recorded payments cover its balance.
@@ -24,6 +25,7 @@ interface InvoiceViewProps {
   vehicles: Vehicle[];
   garage?: GarageSettings;
   canManage: boolean;
+  emailSendingEnabled: boolean;
   balance: number;
 }
 
@@ -36,6 +38,7 @@ export function InvoiceView({
   vehicles,
   garage,
   canManage,
+  emailSendingEnabled,
   balance,
 }: InvoiceViewProps) {
   const router = useRouter();
@@ -43,6 +46,9 @@ export function InvoiceView({
   const paperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendMessage, setSendMessage] = useState<string | null>(null);
+  const [sendFailed, setSendFailed] = useState(false);
   const [converting, setConverting] = useState(false);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -90,38 +96,67 @@ export function InvoiceView({
     return () => observer.disconnect();
   }, []);
 
+  async function renderPdf() {
+    if (!paperRef.current) throw new Error("Invoice preview is not ready.");
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import("html2canvas-pro"),
+      import("jspdf"),
+    ]);
+
+    const canvas = await html2canvas(paperRef.current, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+    });
+
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+    pdf.addImage(
+      canvas.toDataURL("image/png"),
+      "PNG",
+      0,
+      0,
+      210,
+      297,
+      undefined,
+      "FAST"
+    );
+    return pdf;
+  }
+
   async function handleDownload() {
-    if (!paperRef.current || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import("html2canvas-pro"),
-        import("jspdf"),
-      ]);
-
-      const canvas = await html2canvas(paperRef.current, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-      });
-
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-      pdf.addImage(
-        canvas.toDataURL("image/png"),
-        "PNG",
-        0,
-        0,
-        210,
-        297,
-        undefined,
-        "FAST"
-      );
-      pdf.save(`${invoice.number}.pdf`);
+      (await renderPdf()).save(`${invoice.number}.pdf`);
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function handleSend() {
+    if (sending || !customer?.email) return;
+    if (!window.confirm(`Send invoice ${invoice.number} as a PDF to ${customer.email}?`)) return;
+    setSending(true);
+    setSendMessage(null);
+    try {
+      const pdf = await renderPdf();
+      const result = await sendInvoiceEmail(
+        invoice.id,
+        invoice.customerId,
+        customer.email,
+        pdf.output("datauristring").split(",", 2)[1]
+      );
+      setSendFailed(!result.accepted);
+      setSendMessage(result.error ?? result.warning ?? `Invoice email accepted for delivery to ${customer.email}.`);
+      if (result.accepted) router.refresh();
+    } catch {
+      setSendFailed(true);
+      setSendMessage("Could not prepare or send the invoice PDF.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -188,6 +223,18 @@ export function InvoiceView({
           {canManage && invoice.status !== "estimate" && invoice.status !== "draft" ? (
             <CreateCreditNoteButton invoice={invoice} />
           ) : null}
+          {canManage && emailSendingEnabled && invoice.status !== "estimate" ? (
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={sending || !customer?.email}
+              title={!customer?.email ? "Add a customer email address before sending" : undefined}
+              className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60"
+            >
+              {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+              {sending ? "Sending..." : "Send to Client"}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={handleDownload}
@@ -213,6 +260,12 @@ export function InvoiceView({
       {statusError ? (
         <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {statusError}
+        </p>
+      ) : null}
+
+      {sendMessage ? (
+        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${sendFailed ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+          {sendMessage}
         </p>
       ) : null}
 

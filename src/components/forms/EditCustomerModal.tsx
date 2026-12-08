@@ -60,8 +60,6 @@ export function EditCustomerButton({ customer }: { customer: Customer }) {
       latitude: address.latitude,
       longitude: address.longitude,
       emailOptIn: formData.get("emailOptIn") === "on",
-      smsOptIn: formData.get("smsOptIn") === "on",
-      marketingOptIn: formData.get("marketingOptIn") === "on",
       notes: String(formData.get("notes") ?? ""),
     });
 
@@ -192,24 +190,6 @@ export function EditCustomerButton({ customer }: { customer: Customer }) {
                   className="rounded border-slate-300"
                 />
                 Email reminders and updates
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="smsOptIn"
-                  defaultChecked={customer.smsOptIn ?? false}
-                  className="rounded border-slate-300"
-                />
-                SMS reminders and updates
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="marketingOptIn"
-                  defaultChecked={customer.marketingOptIn ?? false}
-                  className="rounded border-slate-300"
-                />
-                Marketing communications
               </label>
             </div>
           </FieldSection>

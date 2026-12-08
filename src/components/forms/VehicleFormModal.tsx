@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Car, CheckCircle2, Loader2, Pencil, Plus, Search } from "lucide-react";
+import { Car, Pencil, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { FieldGroup, FieldSection, TextInput } from "@/components/ui/Field";
 import { addVehicle, updateVehicle, type VehicleInput } from "@/lib/supabase/mutations";
@@ -132,7 +132,7 @@ export function VehicleFields({
           />
         </FieldGroup>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
         <FieldGroup label="Mileage" htmlFor="mileage">
           <TextInput
             id="mileage"
@@ -173,36 +173,8 @@ export function AddVehicleButton({ customerId }: { customerId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<VehicleInput>(emptyDraft());
-  const [lookupState, setLookupState] = useState<"idle" | "loading" | "found" | "not_found">(
-    "idle"
-  );
-  const [lookupError, setLookupError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function handleLookup() {
-    if (!draft.registration.trim()) return;
-    setLookupState("loading");
-    setLookupError(null);
-    try {
-      const response = await fetch("/api/vehicles/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ registration: draft.registration }),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setLookupState(response.status === 404 ? "not_found" : "idle");
-        setLookupError(body.error ?? "Lookup failed.");
-        return;
-      }
-      setDraft((d) => applyDvlaResult(d, body.vehicle));
-      setLookupState("found");
-    } catch {
-      setLookupState("idle");
-      setLookupError("Lookup failed. Enter the vehicle manually.");
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -227,7 +199,6 @@ export function AddVehicleButton({ customerId }: { customerId: string }) {
 
     setOpen(false);
     setDraft(emptyDraft());
-    setLookupState("idle");
     router.refresh();
   }
 
@@ -245,46 +216,22 @@ export function AddVehicleButton({ customerId }: { customerId: string }) {
         open={open}
         onClose={() => setOpen(false)}
         title="Add Vehicle"
-        subtitle="Look up by registration, or enter details manually"
+        subtitle="Enter the vehicle details"
         icon={Car}
         maxWidth="max-w-lg"
       >
         <form className="space-y-6" onSubmit={handleSubmit}>
           <FieldSection title="Registration">
             <FieldGroup label="Registration number" htmlFor="registration" required>
-              <div className="flex gap-2">
-                <TextInput
-                  id="registration"
-                  name="registration"
-                  required
-                  className="uppercase"
-                  value={draft.registration}
-                  onChange={(e) => {
-                    setDraft({ ...draft, registration: e.target.value });
-                    setLookupState("idle");
-                  }}
-                  placeholder="LM19 XYZ"
-                />
-                <button
-                  type="button"
-                  onClick={handleLookup}
-                  disabled={lookupState === "loading" || !draft.registration.trim()}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-                >
-                  {lookupState === "loading" ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <Search size={14} />
-                  )}
-                  Find vehicle
-                </button>
-              </div>
-              {lookupState === "found" ? (
-                <p className="flex items-center gap-1 text-xs text-emerald-700">
-                  <CheckCircle2 size={13} /> Found — review and confirm below.
-                </p>
-              ) : null}
-              {lookupError ? <p className="text-xs text-amber-700">{lookupError}</p> : null}
+              <TextInput
+                id="registration"
+                name="registration"
+                required
+                className="uppercase"
+                value={draft.registration}
+                onChange={(e) => setDraft({ ...draft, registration: e.target.value })}
+                placeholder="LM19 XYZ"
+              />
             </FieldGroup>
           </FieldSection>
 
@@ -320,36 +267,8 @@ export function EditVehicleButton({ vehicle }: { vehicle: Vehicle }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<VehicleInput>(() => draftFromVehicle(vehicle));
-  const [lookupState, setLookupState] = useState<"idle" | "loading" | "found" | "not_found">(
-    "idle"
-  );
-  const [lookupError, setLookupError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function handleLookup() {
-    if (!draft.registration.trim()) return;
-    setLookupState("loading");
-    setLookupError(null);
-    try {
-      const response = await fetch("/api/vehicles/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ registration: draft.registration }),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setLookupState(response.status === 404 ? "not_found" : "idle");
-        setLookupError(body.error ?? "Lookup failed.");
-        return;
-      }
-      setDraft((d) => applyDvlaResult(d, body.vehicle));
-      setLookupState("found");
-    } catch {
-      setLookupState("idle");
-      setLookupError("Lookup failed. Enter the vehicle manually.");
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -390,45 +309,22 @@ export function EditVehicleButton({ vehicle }: { vehicle: Vehicle }) {
         open={open}
         onClose={() => setOpen(false)}
         title="Edit Vehicle"
-        subtitle="Update this vehicle's record, or re-run a DVLA lookup"
+        subtitle="Update this vehicle's record"
         icon={Car}
         maxWidth="max-w-lg"
       >
         <form className="space-y-6" onSubmit={handleSubmit}>
           <FieldSection title="Registration">
             <FieldGroup label="Registration number" htmlFor="registration" required>
-              <div className="flex gap-2">
-                <TextInput
-                  id="registration"
-                  name="registration"
-                  required
-                  className="uppercase"
-                  value={draft.registration}
-                  onChange={(e) => {
-                    setDraft({ ...draft, registration: e.target.value });
-                    setLookupState("idle");
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={handleLookup}
-                  disabled={lookupState === "loading" || !draft.registration.trim()}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-                >
-                  {lookupState === "loading" ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <Search size={14} />
-                  )}
-                  Find vehicle
-                </button>
-              </div>
-              {lookupState === "found" ? (
-                <p className="flex items-center gap-1 text-xs text-emerald-700">
-                  <CheckCircle2 size={13} /> Found — review and confirm below.
-                </p>
-              ) : null}
-              {lookupError ? <p className="text-xs text-amber-700">{lookupError}</p> : null}
+              <TextInput
+                id="registration"
+                name="registration"
+                required
+                className="uppercase"
+                value={draft.registration}
+                onChange={(e) => setDraft({ ...draft, registration: e.target.value })}
+                placeholder="LM19 XYZ"
+              />
             </FieldGroup>
           </FieldSection>
 

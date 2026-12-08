@@ -5,19 +5,21 @@ import {
   getGarageSettings,
   getInvoices,
   getJobCards,
+  getBookings,
   getVehicles,
 } from "@/lib/supabase/queries";
 import { CreateInvoiceButton } from "@/components/forms/CreateInvoiceModal";
 import { InvoicesTable } from "@/components/invoices/InvoicesTable";
 
 export default async function InvoicesPage() {
-  const [invoices, customers, activeCustomers, vehicles, garage, jobs] = await Promise.all([
+  const [invoices, customers, activeCustomers, vehicles, garage, jobs, bookings] = await Promise.all([
     getInvoices(),
     getCustomers(),
     getActiveCustomers(),
     getVehicles(),
     getGarageSettings(),
     getJobCards(),
+    getBookings(),
   ]);
 
   return (
@@ -38,6 +40,7 @@ export default async function InvoicesPage() {
             customers={activeCustomers}
             vehicles={vehicles}
             jobs={jobs}
+            bookings={bookings}
             defaultVatRate={garage.defaultVatRate}
           />
         </div>

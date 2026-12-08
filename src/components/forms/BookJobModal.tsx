@@ -25,7 +25,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FieldGroup, FieldSection, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { ServiceSpecificFields } from "@/components/forms/ServiceSpecificFields";
 import { AddressAutocomplete, EMPTY_ADDRESS, type AddressValue } from "@/components/forms/AddressAutocomplete";
-import { addBooking, addInvoice, updateJobLines } from "@/lib/supabase/mutations";
+import { addBooking, addInvoice, updateBookingFromWizard, updateJobLines } from "@/lib/supabase/mutations";
 import { JOB_TYPES, JOB_TYPE_LABELS } from "@/lib/job-types";
 import { JOB_PRIORITIES, JOB_PRIORITY_LABELS } from "@/lib/job-status";
 import {
@@ -37,8 +37,10 @@ import {
   type StorageFormValues,
 } from "@/lib/service-fields";
 import { formatCurrency } from "@/lib/format";
+import { bookingInvoiceLines } from "@/lib/invoices/booking-invoice-lines";
 import type { BookingLocationType, Customer, Employee, JobPriority, JobType, Part, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { todayInGarageTimezone } from "@/lib/garage-date";
 
 type WizardStep = "booking" | "items" | "invoice";
 
@@ -111,6 +113,8 @@ export function BookJobButton({
   const [customerId, setCustomerId] = useState("");
   const [vehicleId, setVehicleId] = useState("");
   const [jobId, setJobId] = useState("");
+  const [bookingId, setBookingId] = useState("");
+  const [bookingDraft, setBookingDraft] = useState<Record<string, string>>({});
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
@@ -127,6 +131,7 @@ export function BookJobButton({
   // Step: invoice
   const [vatRate, setVatRate] = useState(defaultVatRate);
   const [invoiceLines, setInvoiceLines] = useState<DraftInvoiceLine[]>([newInvoiceLine()]);
+  const [invoiceDate, setInvoiceDate] = useState("");
 
   const storageError =
     jobType === "vehicle_storage" &&
@@ -141,6 +146,8 @@ export function BookJobButton({
     setCustomerId("");
     setVehicleId("");
     setJobId("");
+    setBookingId("");
+    setBookingDraft({});
     setJobType("");
     setEstPrice("");
     setServiceValues({});
@@ -151,6 +158,7 @@ export function BookJobButton({
     setPartLines([]);
     setVatRate(defaultVatRate);
     setInvoiceLines([newInvoiceLine()]);
+    setInvoiceDate("");
     setError(null);
   }
 
@@ -206,7 +214,7 @@ export function BookJobButton({
     const selectedCustomerId = String(formData.get("customer") ?? "");
     const employeeId = String(formData.get("employeeId") ?? "");
     const employee = activeEmployees.find((emp) => emp.id === employeeId);
-    const result = await addBooking({
+    const bookingInput = {
       customerId: selectedCustomerId,
       vehicleId: vehicleId || undefined,
       jobType: jobType as JobType,
@@ -228,22 +236,33 @@ export function BookJobButton({
       googlePlaceId: location.googlePlaceId,
       latitude: location.latitude,
       longitude: location.longitude,
-    });
+    };
+    const result = bookingId
+      ? await updateBookingFromWizard(bookingId, bookingInput)
+      : await addBooking(bookingInput);
 
     setSubmitting(false);
 
-    if (result.error || !result.jobId) {
+    if (result.error || (!jobId && !('jobId' in result && result.jobId))) {
       setError(result.error ?? "Could not create booking.");
       return;
     }
 
     setCustomerId(selectedCustomerId);
-    setJobId(result.jobId);
-    // Seed the estimate price as a first invoice line so it isn't lost if
-    // no items are added in the next step.
-    if (estPrice && Number(estPrice) > 0) {
-      setInvoiceLines([newInvoiceLine(JOB_TYPE_LABELS[jobType as JobType] ?? "Estimated work", 1, Number(estPrice))]);
-    }
+    setBookingDraft(Object.fromEntries(formData.entries()) as Record<string, string>);
+    setBookingId(result.id ?? bookingId);
+    setJobId(('jobId' in result && typeof result.jobId === 'string' ? result.jobId : jobId));
+    // Keep the booking charge as its own invoice item, including when labour
+    // or parts are saved in the next step.
+    const bookingLines = bookingInvoiceLines({
+      jobTypeLabel: JOB_TYPE_LABELS[jobType as JobType] ?? "Job",
+      bookingPrice: estPrice,
+      labourLines: labourLines.filter((line) => line.description.trim()),
+      partLines: partLines.filter((line) => line.description.trim()),
+    });
+    setInvoiceLines(bookingLines.length > 0
+      ? bookingLines.map((line) => newInvoiceLine(line.description, line.quantity, line.unitPrice))
+      : [newInvoiceLine()]);
     setStep("items");
   }
 
@@ -297,13 +316,17 @@ export function BookJobButton({
       return;
     }
 
-    // Pre-fill the invoice with exactly what was just saved on the job.
+    // Include the booking charge as well as the saved job items.
     setInvoiceLines(() => {
-      const fromJob = [
-        ...cleanLabour.map((l) => newInvoiceLine(l.description, l.hours, l.rate)),
-        ...cleanParts.map((l) => newInvoiceLine(l.description, l.quantity, l.unitPrice)),
-      ];
-      return fromJob.length > 0 ? fromJob : invoiceLines;
+      const lines = bookingInvoiceLines({
+        jobTypeLabel: JOB_TYPE_LABELS[jobType as JobType] ?? "Job",
+        bookingPrice: estPrice,
+        labourLines: cleanLabour,
+        partLines: cleanParts,
+      });
+      return lines.length > 0
+        ? lines.map((line) => newInvoiceLine(line.description, line.quantity, line.unitPrice))
+        : [newInvoiceLine()];
     });
     setStep("invoice");
   }
@@ -375,7 +398,7 @@ export function BookJobButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setInvoiceDate(todayInGarageTimezone()); setOpen(true); }}
         className={
           triggerClassName ??
           "flex items-center gap-2 rounded-lg bg-accent-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700"
@@ -497,11 +520,11 @@ export function BookJobButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FieldGroup label="Date" htmlFor="date" required>
-                <TextInput id="date" name="date" type="date" icon={CalendarClock} required />
+                <TextInput id="date" name="date" type="date" icon={CalendarClock} required defaultValue={bookingDraft.date ?? ""} />
               </FieldGroup>
 
               <FieldGroup label="Time" htmlFor="time" required>
-                <TextInput id="time" name="time" type="time" icon={Clock} required defaultValue="09:00" />
+                <TextInput id="time" name="time" type="time" icon={Clock} required defaultValue={bookingDraft.time ?? "09:00"} />
               </FieldGroup>
 
               <FieldGroup label="Duration (mins)" htmlFor="durationMinutes">
@@ -512,12 +535,12 @@ export function BookJobButton({
                   icon={Timer}
                   min="15"
                   step="15"
-                  defaultValue="60"
+                  defaultValue={bookingDraft.durationMinutes ?? "60"}
                 />
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Est. Price (£)" htmlFor="estPrice">
+            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice">
               <TextInput
                 id="estPrice"
                 name="estPrice"
@@ -533,7 +556,7 @@ export function BookJobButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldGroup label="Priority" htmlFor="priority">
-                <Select id="priority" name="priority" icon={Flag} defaultValue="medium">
+                <Select id="priority" name="priority" icon={Flag} defaultValue={bookingDraft.priority ?? "medium"}>
                   {JOB_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
                       {JOB_PRIORITY_LABELS[p]}
@@ -543,7 +566,7 @@ export function BookJobButton({
               </FieldGroup>
 
               <FieldGroup label="Technician" htmlFor="employeeId">
-                <Select id="employeeId" name="employeeId" icon={Wrench} defaultValue="">
+                <Select id="employeeId" name="employeeId" icon={Wrench} defaultValue={bookingDraft.employeeId ?? ""}>
                   <option value="">Unassigned</option>
                   {activeEmployees.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -555,7 +578,7 @@ export function BookJobButton({
             </div>
 
             <FieldGroup label="Bay" htmlFor="bay">
-              <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" />
+              <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" defaultValue={bookingDraft.bay ?? ""} />
             </FieldGroup>
 
             <FieldSection title="Where will this job take place?">
@@ -595,6 +618,7 @@ export function BookJobButton({
                   rows={4}
                   className="pl-9"
                   placeholder="Any additional details about the job..."
+                  defaultValue={bookingDraft.notes ?? ""}
                 />
               </div>
             </FieldGroup>
@@ -628,7 +652,7 @@ export function BookJobButton({
           <form className="space-y-6" onSubmit={handleItemsSubmit}>
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Labour lines</label>
+                <label className="text-sm font-medium text-slate-700">Labour / service charges</label>
                 <button
                   type="button"
                   onClick={() => setLabourLines((lines) => [...lines, newLabourLine()])}
@@ -637,6 +661,7 @@ export function BookJobButton({
                   <Plus size={14} /> Add labour
                 </button>
               </div>
+              <p className="mb-2 text-xs text-slate-500">Enter the work done, time spent and charge per hour.</p>
               <div className="space-y-2.5">
                 {labourLines.map((line) => (
                   <div
@@ -644,16 +669,19 @@ export function BookJobButton({
                     className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
                   >
                     <div className="col-span-12 sm:col-span-6">
+                      <span className="mb-1 block text-xs text-slate-500">Work description</span>
                       <TextInput
-                        aria-label="Description"
-                        placeholder="Description"
+                        aria-label="Work description"
+                        placeholder="Work done (e.g. oil change)"
                         value={line.description}
                         onChange={(e) => updateLabourLine(line.id, { description: e.target.value })}
                       />
                     </div>
                     <div className="col-span-5 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Hours worked</span>
                       <TextInput
-                        aria-label="Hours"
+                        aria-label="Hours worked"
+                        placeholder="Hours"
                         type="number"
                         icon={Clock}
                         min="0"
@@ -663,8 +691,9 @@ export function BookJobButton({
                       />
                     </div>
                     <div className="col-span-5 sm:col-span-3">
+                      <span className="mb-1 block text-xs text-slate-500">Rate / hour (£)</span>
                       <TextInput
-                        aria-label="Rate per hour"
+                        aria-label="Hourly rate in pounds"
                         type="number"
                         icon={PoundSterling}
                         min="0"
@@ -691,7 +720,7 @@ export function BookJobButton({
 
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Parts used</label>
+                <label className="text-sm font-medium text-slate-700">Parts / materials charged</label>
                 <button
                   type="button"
                   onClick={() => setPartLines((lines) => [...lines, newPartLine()])}
@@ -700,6 +729,7 @@ export function BookJobButton({
                   <Plus size={14} /> Add part
                 </button>
               </div>
+              <p className="mb-2 text-xs text-slate-500">Choose a stock part or enter a custom part, quantity and price per item.</p>
               <div className="space-y-2.5">
                 {partLines.map((line) => (
                   <div
@@ -707,7 +737,8 @@ export function BookJobButton({
                     className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
                   >
                     <div className="col-span-12 sm:col-span-4">
-                      <Select aria-label="Part" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
+                      <span className="mb-1 block text-xs text-slate-500">Stock part</span>
+                      <Select aria-label="Stock part" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
                         <option value="">Custom / not in inventory</option>
                         {parts.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -717,16 +748,19 @@ export function BookJobButton({
                       </Select>
                     </div>
                     <div className="col-span-12 sm:col-span-3">
+                      <span className="mb-1 block text-xs text-slate-500">Part name</span>
                       <TextInput
-                        aria-label="Description"
-                        placeholder="Description"
+                        aria-label="Part description"
+                        placeholder="Part name"
                         value={line.description}
                         onChange={(e) => updatePartLine(line.id, { description: e.target.value })}
                       />
                     </div>
                     <div className="col-span-4 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Quantity</span>
                       <TextInput
-                        aria-label="Quantity"
+                        aria-label="Number of parts"
+                        placeholder="Qty"
                         type="number"
                         min="1"
                         step="1"
@@ -735,8 +769,9 @@ export function BookJobButton({
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Price each (£)</span>
                       <TextInput
-                        aria-label="Unit price"
+                        aria-label="Price per part in pounds"
                         type="number"
                         icon={PoundSterling}
                         min="0"
@@ -779,19 +814,20 @@ export function BookJobButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipItems}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("booking"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipItems}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"
@@ -808,7 +844,7 @@ export function BookJobButton({
           <form className="space-y-5" onSubmit={handleInvoiceSubmit}>
             <p className="rounded-lg bg-accent-50 px-3 py-2 text-xs text-accent-800">
               {jobId
-                ? "Pre-filled from the job's items — edit anything below before creating the invoice. It stays editable after creation too."
+                ? "Pre-filled from the booking price and job items — review the charges below before creating the invoice."
                 : "No job linked — add line items manually. The invoice stays editable after creation."}
             </p>
 
@@ -842,7 +878,7 @@ export function BookJobButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldGroup label="Invoice Date" htmlFor="invoiceDate" required>
-                <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} required />
+                <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} required />
               </FieldGroup>
               <FieldGroup label="Due Date" htmlFor="dueDate" required>
                 <TextInput id="dueDate" name="dueDate" type="date" icon={Calendar} required />
@@ -952,19 +988,20 @@ export function BookJobButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipInvoice}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("items"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipInvoice}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"

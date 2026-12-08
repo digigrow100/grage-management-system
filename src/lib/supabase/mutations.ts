@@ -37,8 +37,6 @@ export interface CustomerAddressInput {
 
 export interface CustomerContactPrefsInput {
   emailOptIn?: boolean;
-  smsOptIn?: boolean;
-  marketingOptIn?: boolean;
 }
 
 export interface AddCustomerInput extends CustomerAddressInput, CustomerContactPrefsInput {
@@ -88,8 +86,6 @@ export async function addCustomer(input: AddCustomerInput): Promise<MutationResu
       alternate_contact_name: input.alternateContactName || null,
       alternate_contact_phone: input.alternateContactPhone || null,
       email_opt_in: input.emailOptIn ?? true,
-      sms_opt_in: input.smsOptIn ?? false,
-      marketing_opt_in: input.marketingOptIn ?? false,
     })
     .select("id")
     .single();
@@ -401,8 +397,6 @@ export async function updateCustomer(
       alternate_contact_name: input.alternateContactName || null,
       alternate_contact_phone: input.alternateContactPhone || null,
       email_opt_in: input.emailOptIn ?? true,
-      sms_opt_in: input.smsOptIn ?? false,
-      marketing_opt_in: input.marketingOptIn ?? false,
       notes: input.notes || null,
     })
     .eq("id", id)
@@ -599,6 +593,107 @@ export async function addBooking(
   input: AddBookingInput
 ): Promise<MutationResult & { jobId?: string }> {
   return saveBooking(input);
+}
+
+/** Revises a booking created by a wizard when the user returns to its first step. */
+export async function updateBookingFromWizard(
+  bookingId: string,
+  input: AddBookingInput
+): Promise<MutationResult> {
+  try {
+    await requirePermission("manageBookings");
+  } catch (err) {
+    if (err instanceof PermissionError) return { error: err.message };
+    throw err;
+  }
+
+  const [supabase, garageId] = await Promise.all([createClient(), getCurrentGarageId()]);
+  const { data: existing, error: existingError } = await supabase
+    .from("bookings")
+    .select("id, customer_id, status")
+    .eq("id", bookingId)
+    .eq("garage_id", garageId)
+    .maybeSingle();
+  if (existingError) return { error: existingError.message };
+  if (!existing || existing.status !== "confirmed") {
+    return { error: "Booking cannot be revised here." };
+  }
+  const { data: customer } = await supabase.from("customers")
+    .select("id").eq("id", input.customerId).eq("garage_id", garageId).maybeSingle();
+  if (!customer) return { error: "Customer not found in this garage." };
+  if (input.vehicleId) {
+    const { data: vehicle } = await supabase.from("vehicles")
+      .select("id").eq("id", input.vehicleId).eq("customer_id", input.customerId)
+      .eq("garage_id", garageId).maybeSingle();
+    if (!vehicle) return { error: "Vehicle does not belong to this customer." };
+  }
+
+  const durationMinutes = input.durationMinutes ?? 60;
+  const { data: window, error: windowError } = await supabase.rpc("compute_booking_window", {
+    p_garage_id: garageId,
+    p_date: input.date,
+    p_time: input.time || "09:00",
+    p_duration_minutes: durationMinutes,
+  });
+  if (windowError || !window) return { error: windowError?.message ?? "Could not check booking time." };
+  const { data: conflict, error: conflictError } = await supabase.rpc("check_booking_conflict", {
+    p_garage_id: garageId,
+    p_employee_id: input.employeeId || null,
+    p_starts_at: window.starts_at,
+    p_ends_at: window.ends_at,
+    p_exclude_booking_id: bookingId,
+  });
+  if (conflictError || conflict) return { error: conflictError?.message ?? conflict ?? "Booking time is unavailable." };
+
+  const isMobile = input.locationType && input.locationType !== "garage";
+  const { data: updated, error } = await supabase
+    .from("bookings")
+    .update({
+      customer_id: input.customerId,
+      vehicle_id: input.vehicleId || null,
+      job_type: input.jobType,
+      date: input.date,
+      time: input.time || null,
+      duration_minutes: durationMinutes,
+      starts_at: window.starts_at,
+      ends_at: window.ends_at,
+      est_price: input.estPrice ?? null,
+      technician: input.technician?.trim() || null,
+      employee_id: input.employeeId?.trim() || null,
+      bay: input.bay?.trim() || null,
+      notes: input.notes || null,
+      service_details: (input.serviceDetails as unknown as Json) ?? null,
+      location_type: input.locationType ?? "garage",
+      address_line: isMobile ? input.addressLine || null : null,
+      post_code: isMobile ? input.postCode || null : null,
+      google_place_id: isMobile ? input.googlePlaceId ?? null : null,
+      latitude: isMobile ? input.latitude ?? null : null,
+      longitude: isMobile ? input.longitude ?? null : null,
+    })
+    .eq("id", bookingId)
+    .eq("garage_id", garageId)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return { error: error?.message ?? "Booking could not be updated." };
+
+  const { error: jobError } = await supabase.from("job_cards")
+    .update({
+      customer_id: input.customerId,
+      vehicle_id: input.vehicleId || null,
+      priority: input.priority ?? "medium",
+      technician: input.technician?.trim() || null,
+      employee_id: input.employeeId?.trim() || null,
+      description: JOB_TYPE_LABELS[input.jobType],
+      due_date: input.date,
+      notes: input.notes || null,
+    })
+    .eq("booking_id", bookingId)
+    .eq("garage_id", garageId);
+  if (jobError) return { error: jobError.message };
+  revalidatePath("/diary");
+  revalidatePath("/jobs");
+  revalidatePath("/");
+  return {};
 }
 
 async function saveBooking(

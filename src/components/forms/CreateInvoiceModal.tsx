@@ -22,7 +22,10 @@ import { FieldGroup, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { addInvoice } from "@/lib/supabase/mutations";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { Customer, JobCard, Vehicle } from "@/lib/types";
+import { todayInGarageTimezone } from "@/lib/garage-date";
+import { bookingInvoiceLines } from "@/lib/invoices/booking-invoice-lines";
+import { JOB_TYPE_LABELS } from "@/lib/job-types";
+import type { Booking, Customer, JobCard, Vehicle } from "@/lib/types";
 
 const DEFAULT_VAT_RATE = 20;
 
@@ -46,12 +49,14 @@ export function CreateInvoiceButton({
   customers,
   vehicles,
   jobs = [],
+  bookings = [],
   mode = "invoice",
   defaultVatRate = DEFAULT_VAT_RATE,
 }: {
   customers: Customer[];
   vehicles: Vehicle[];
   jobs?: JobCard[];
+  bookings?: Booking[];
   mode?: "invoice" | "estimate";
   defaultVatRate?: number;
 }) {
@@ -64,6 +69,7 @@ export function CreateInvoiceButton({
   const [selectedJobIds, setSelectedJobIds] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invoiceDate, setInvoiceDate] = useState("");
 
   const customerVehicles = useMemo(
     () => (customerId ? vehicles.filter((v) => v.customerId === customerId) : []),
@@ -110,10 +116,13 @@ export function CreateInvoiceButton({
         });
       } else {
         next.add(job.id);
-        const jobLines: DraftLineItem[] = [
-          ...job.labourLines.map((l) => newLineItem(job.id, l.description, l.hours, l.rate)),
-          ...job.partLines.map((p) => newLineItem(job.id, p.description, p.quantity, p.unitPrice)),
-        ];
+        const booking = bookings.find((item) => item.id === job.bookingId);
+        const jobLines: DraftLineItem[] = bookingInvoiceLines({
+          jobTypeLabel: booking ? JOB_TYPE_LABELS[booking.jobType] : "Job",
+          bookingPrice: booking?.estPrice ?? 0,
+          labourLines: job.labourLines,
+          partLines: job.partLines,
+        }).map((line) => newLineItem(job.id, line.description, line.quantity, line.unitPrice));
         setLineItems((items) => {
           const withoutBlank = items.filter((li) => li.description.trim() || li.jobId);
           return [...withoutBlank, ...(jobLines.length > 0 ? jobLines : [newLineItem(job.id)])];
@@ -168,7 +177,7 @@ export function CreateInvoiceButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setInvoiceDate(todayInGarageTimezone()); setOpen(true); }}
         className={
           isEstimate
             ? "flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
@@ -239,7 +248,7 @@ export function CreateInvoiceButton({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Invoice Date" htmlFor="invoiceDate" required>
-              <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} required />
+              <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} required />
             </FieldGroup>
 
             <FieldGroup label="Due Date" htmlFor="dueDate" required>

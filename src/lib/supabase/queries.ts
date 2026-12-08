@@ -111,8 +111,6 @@ function mapCustomer(row: CustomerRow): Customer {
     latitude: row.latitude,
     longitude: row.longitude,
     emailOptIn: row.email_opt_in,
-    smsOptIn: row.sms_opt_in,
-    marketingOptIn: row.marketing_opt_in,
   };
 }
 

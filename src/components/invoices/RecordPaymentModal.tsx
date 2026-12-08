@@ -7,12 +7,14 @@ import { Modal } from "@/components/ui/Modal";
 import { FieldGroup, Select, TextInput } from "@/components/ui/Field";
 import { formatCurrency } from "@/lib/format";
 import { recordInvoicePayment } from "@/lib/supabase/mutations";
+import { todayInGarageTimezone } from "@/lib/garage-date";
 
 export function RecordPaymentButton({ invoiceId, balance }: { invoiceId: string; balance: number }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paymentDate, setPaymentDate] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +46,7 @@ export function RecordPaymentButton({ invoiceId, balance }: { invoiceId: string;
     <>
       <button
         type="button"
-        onClick={() => { setError(null); setOpen(true); }}
+        onClick={() => { setError(null); setPaymentDate(todayInGarageTimezone()); setOpen(true); }}
         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700"
       >
         Record payment
@@ -55,7 +57,7 @@ export function RecordPaymentButton({ invoiceId, balance }: { invoiceId: string;
             Record a payment you have already received for the remaining balance of {formatCurrency(balance)}.
           </p>
           <FieldGroup label="Date received" htmlFor="paymentDate" required>
-            <TextInput id="paymentDate" name="paymentDate" type="date" required />
+            <TextInput id="paymentDate" name="paymentDate" type="date" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required />
           </FieldGroup>
           <FieldGroup label="Payment method" htmlFor="paymentMethod" required>
             <Select id="paymentMethod" name="paymentMethod" required defaultValue="">

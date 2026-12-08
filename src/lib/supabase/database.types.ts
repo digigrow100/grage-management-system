@@ -365,11 +365,9 @@ export type Database = {
           last_name: string | null
           latitude: number | null
           longitude: number | null
-          marketing_opt_in: boolean
           notes: string | null
           phone: string
           post_code: string
-          sms_opt_in: boolean
           updated_at: string
         }
         Insert: {
@@ -394,11 +392,9 @@ export type Database = {
           last_name?: string | null
           latitude?: number | null
           longitude?: number | null
-          marketing_opt_in?: boolean
           notes?: string | null
           phone: string
           post_code: string
-          sms_opt_in?: boolean
           updated_at?: string
         }
         Update: {
@@ -423,11 +419,9 @@ export type Database = {
           last_name?: string | null
           latitude?: number | null
           longitude?: number | null
-          marketing_opt_in?: boolean
           notes?: string | null
           phone?: string
           post_code?: string
-          sms_opt_in?: boolean
           updated_at?: string
         }
         Relationships: [

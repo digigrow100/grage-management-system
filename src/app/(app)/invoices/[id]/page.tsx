@@ -58,6 +58,7 @@ export default async function InvoiceDetailPage({
           vehicles={vehicles}
           garage={garage}
           canManage={payment.canManage}
+          emailSendingEnabled={garage?.id === process.env.INVOICE_EMAIL_GARAGE_ID}
           balance={Math.round(Math.max(0, totals.total - payment.paid) * 100) / 100}
         />
         <div className="mx-auto max-w-3xl space-y-4">

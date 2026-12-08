@@ -7,21 +7,18 @@ import {
   Calendar,
   CalendarClock,
   Car,
-  CheckCircle2,
   Clock,
   ClipboardList,
   DoorOpen,
   FileText,
   Flag,
   ListChecks,
-  Loader2,
   Mail,
   Percent,
   Phone,
   Plus,
   PoundSterling,
   Receipt,
-  Search,
   Timer,
   Trash2,
   User,
@@ -36,14 +33,15 @@ import { ServiceSpecificFields } from "@/components/forms/ServiceSpecificFields"
 import {
   VehicleFields,
   emptyDraft as emptyVehicleDraft,
-  applyDvlaResult,
-  type DvlaVehicleSummary,
 } from "@/components/forms/VehicleFormModal";
 import {
   addBooking,
   addCustomer,
   addInvoice,
   addVehicle,
+  updateBookingFromWizard,
+  updateCustomer,
+  updateVehicle,
   updateJobLines,
   type VehicleInput,
 } from "@/lib/supabase/mutations";
@@ -58,8 +56,10 @@ import {
   type StorageFormValues,
 } from "@/lib/service-fields";
 import { formatCurrency } from "@/lib/format";
+import { bookingInvoiceLines } from "@/lib/invoices/booking-invoice-lines";
 import type { BookingLocationType, CustomerType, Employee, JobPriority, JobType, Part, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { todayInGarageTimezone } from "@/lib/garage-date";
 
 type WizardStep = "customer" | "vehicle" | "booking" | "items" | "invoice";
 
@@ -130,16 +130,16 @@ export function AddCustomerButton({
   const [customerId, setCustomerId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [vehicleId, setVehicleId] = useState("");
+  const [bookingId, setBookingId] = useState("");
   const [jobId, setJobId] = useState("");
 
   // Step: customer
   const [customerType, setCustomerType] = useState<CustomerType>("individual");
   const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
+  const [customerDraft, setCustomerDraft] = useState<Record<string, string>>({});
 
   // Step: vehicle
   const [vehicleDraft, setVehicleDraft] = useState<VehicleInput>(emptyVehicleDraft());
-  const [lookupState, setLookupState] = useState<"idle" | "loading" | "found" | "not_found">("idle");
-  const [lookupError, setLookupError] = useState<string | null>(null);
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
@@ -148,6 +148,7 @@ export function AddCustomerButton({
   const [storageValues, setStorageValues] = useState<StorageFormValues>(EMPTY_STORAGE_VALUES);
   const [locationType, setLocationType] = useState<BookingLocationType>("garage");
   const [location, setLocation] = useState<AddressValue>(EMPTY_ADDRESS);
+  const [bookingDraft, setBookingDraft] = useState<Record<string, string>>({});
   const activeEmployees = employees.filter((e) => e.active);
 
   // Step: items
@@ -158,6 +159,7 @@ export function AddCustomerButton({
   // Step: invoice
   const [vatRate, setVatRate] = useState(defaultVatRate);
   const [invoiceLines, setInvoiceLines] = useState<DraftInvoiceLine[]>([newInvoiceLine()]);
+  const [invoiceDate, setInvoiceDate] = useState("");
 
   const storageError =
     jobType === "vehicle_storage" &&
@@ -172,22 +174,24 @@ export function AddCustomerButton({
     setCustomerId("");
     setCustomerName("");
     setVehicleId("");
+    setBookingId("");
     setJobId("");
     setCustomerType("individual");
     setAddress(EMPTY_ADDRESS);
+    setCustomerDraft({});
     setVehicleDraft(emptyVehicleDraft());
-    setLookupState("idle");
-    setLookupError(null);
     setJobType("");
     setEstPrice("");
     setServiceValues({});
     setStorageValues(EMPTY_STORAGE_VALUES);
     setLocationType("garage");
     setLocation(EMPTY_ADDRESS);
+    setBookingDraft({});
     setLabourLines([newLabourLine()]);
     setPartLines([]);
     setVatRate(defaultVatRate);
     setInvoiceLines([newInvoiceLine()]);
+    setInvoiceDate("");
     setError(null);
   }
 
@@ -206,30 +210,6 @@ export function AddCustomerButton({
     if (wasStorage && nextType !== "vehicle_storage") setEstPrice("");
   }
 
-  async function handleLookup() {
-    if (!vehicleDraft.registration.trim()) return;
-    setLookupState("loading");
-    setLookupError(null);
-    try {
-      const response = await fetch("/api/vehicles/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ registration: vehicleDraft.registration }),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setLookupState(response.status === 404 ? "not_found" : "idle");
-        setLookupError(body.error ?? "Lookup failed.");
-        return;
-      }
-      setVehicleDraft((d) => applyDvlaResult(d, body.vehicle as DvlaVehicleSummary));
-      setLookupState("found");
-    } catch {
-      setLookupState("idle");
-      setLookupError("Lookup failed. Enter the vehicle manually.");
-    }
-  }
-
   // ---- Step 1: customer ----
   async function handleCustomerSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -243,7 +223,7 @@ export function AddCustomerButton({
     const fullName =
       customerType === "business" ? businessName : [firstName, lastName].filter(Boolean).join(" ");
 
-    const result = await addCustomer({
+    const customerInput = {
       customerType,
       fullName,
       firstName: customerType === "individual" ? firstName : undefined,
@@ -261,17 +241,19 @@ export function AddCustomerButton({
       latitude: address.latitude,
       longitude: address.longitude,
       emailOptIn: formData.get("emailOptIn") === "on",
-      smsOptIn: formData.get("smsOptIn") === "on",
-      marketingOptIn: formData.get("marketingOptIn") === "on",
-    });
+    };
+    const result = customerId
+      ? await updateCustomer(customerId, customerInput)
+      : await addCustomer(customerInput);
 
     setSubmitting(false);
-    if (result.error || !result.id) {
+    if (result.error || (!customerId && !result.id)) {
       setError(result.error ?? "Could not create customer.");
       return;
     }
 
-    setCustomerId(result.id);
+    setCustomerDraft(Object.fromEntries(formData.entries()) as Record<string, string>);
+    setCustomerId(result.id ?? customerId);
     setCustomerName(fullName);
     setStep("vehicle");
   }
@@ -283,25 +265,29 @@ export function AddCustomerButton({
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    const result = await addVehicle(customerId, {
+    const vehicleInput = {
       ...vehicleDraft,
       registration: String(formData.get("registration") ?? vehicleDraft.registration),
       make: String(formData.get("make") ?? vehicleDraft.make ?? ""),
       model: String(formData.get("model") ?? vehicleDraft.model ?? ""),
       colour: String(formData.get("colour") ?? vehicleDraft.colour ?? ""),
-    });
+    };
+    const result = vehicleId
+      ? await updateVehicle(vehicleId, vehicleInput)
+      : await addVehicle(customerId, vehicleInput);
 
     setSubmitting(false);
-    if (result.error || !result.id) {
+    if (result.error || (!vehicleId && !result.id)) {
       setError(result.error ?? "Could not add vehicle.");
       return;
     }
 
-    setVehicleId(result.id);
+    setVehicleId(result.id ?? vehicleId);
     setStep("booking");
   }
 
   function skipVehicle() {
+    setVehicleId("");
     setStep("booking");
   }
 
@@ -321,7 +307,7 @@ export function AddCustomerButton({
     const employeeId = String(formData.get("employeeId") ?? "");
     const employee = activeEmployees.find((emp) => emp.id === employeeId);
 
-    const result = await addBooking({
+    const bookingInput = {
       customerId,
       vehicleId: vehicleId || undefined,
       jobType: jobType as JobType,
@@ -341,20 +327,31 @@ export function AddCustomerButton({
       googlePlaceId: location.googlePlaceId,
       latitude: location.latitude,
       longitude: location.longitude,
-    });
+    };
+    const result = bookingId
+      ? await updateBookingFromWizard(bookingId, bookingInput)
+      : await addBooking(bookingInput);
 
     setSubmitting(false);
-    if (result.error || !result.jobId) {
+    if (result.error || (!jobId && !('jobId' in result && result.jobId))) {
       setError(result.error ?? "Could not create booking.");
       return;
     }
 
-    setJobId(result.jobId);
-    // Seed the estimate price as a first invoice line so it isn't lost if
-    // no items are added in the next step.
-    if (estPrice && Number(estPrice) > 0) {
-      setInvoiceLines([newInvoiceLine(JOB_TYPE_LABELS[jobType as JobType] ?? "Estimated work", 1, Number(estPrice))]);
-    }
+    setBookingDraft(Object.fromEntries(formData.entries()) as Record<string, string>);
+    setBookingId(result.id ?? bookingId);
+    setJobId(('jobId' in result && typeof result.jobId === 'string' ? result.jobId : jobId));
+    // Keep the booking charge as its own invoice item, including when labour
+    // or parts are saved in the next step.
+    const bookingLines = bookingInvoiceLines({
+      jobTypeLabel: JOB_TYPE_LABELS[jobType as JobType] ?? "Job",
+      bookingPrice: estPrice,
+      labourLines: labourLines.filter((line) => line.description.trim()),
+      partLines: partLines.filter((line) => line.description.trim()),
+    });
+    setInvoiceLines(bookingLines.length > 0
+      ? bookingLines.map((line) => newInvoiceLine(line.description, line.quantity, line.unitPrice))
+      : [newInvoiceLine()]);
     setStep("items");
   }
 
@@ -392,7 +389,7 @@ export function AddCustomerButton({
     const cleanLabour = labourLines.filter((l) => l.description.trim());
     const cleanParts = partLines.filter((l) => l.description.trim());
 
-    const result = await updateJobLines(jobId, {
+    const result = jobId ? await updateJobLines(jobId, {
       labourLines: cleanLabour.map(({ description, hours, rate }) => ({ description, hours, rate })),
       partLines: cleanParts.map(({ partId, description, quantity, unitPrice }) => ({
         partId,
@@ -400,7 +397,7 @@ export function AddCustomerButton({
         quantity,
         unitPrice,
       })),
-    });
+    }) : {};
 
     setSubmitting(false);
     if (result.error) {
@@ -408,13 +405,17 @@ export function AddCustomerButton({
       return;
     }
 
-    // Pre-fill the invoice with exactly what was just saved on the job.
+    // Include the booking charge as well as the saved job items.
     setInvoiceLines(() => {
-      const fromJob = [
-        ...cleanLabour.map((l) => newInvoiceLine(l.description, l.hours, l.rate)),
-        ...cleanParts.map((l) => newInvoiceLine(l.description, l.quantity, l.unitPrice)),
-      ];
-      return fromJob.length > 0 ? fromJob : invoiceLines;
+      const lines = bookingInvoiceLines({
+        jobTypeLabel: JOB_TYPE_LABELS[jobType as JobType] ?? "Job",
+        bookingPrice: estPrice,
+        labourLines: cleanLabour,
+        partLines: cleanParts,
+      });
+      return lines.length > 0
+        ? lines.map((line) => newInvoiceLine(line.description, line.quantity, line.unitPrice))
+        : [newInvoiceLine()];
     });
     setStep("invoice");
   }
@@ -509,7 +510,7 @@ export function AddCustomerButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setInvoiceDate(todayInGarageTimezone()); setOpen(true); }}
         className={
           triggerClassName ??
           "flex items-center gap-2 rounded-lg bg-accent-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700"
@@ -604,10 +605,10 @@ export function AddCustomerButton({
               {customerType === "individual" ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FieldGroup label="First name" htmlFor="firstName" required>
-                    <TextInput id="firstName" name="firstName" icon={User} required placeholder="James" />
+                    <TextInput id="firstName" name="firstName" icon={User} required placeholder="James" defaultValue={customerDraft.firstName ?? ""} />
                   </FieldGroup>
                   <FieldGroup label="Last name" htmlFor="lastName" required>
-                    <TextInput id="lastName" name="lastName" required placeholder="Whitfield" />
+                    <TextInput id="lastName" name="lastName" required placeholder="Whitfield" defaultValue={customerDraft.lastName ?? ""} />
                   </FieldGroup>
                 </div>
               ) : (
@@ -618,16 +619,17 @@ export function AddCustomerButton({
                     icon={Building2}
                     required
                     placeholder="Whitfield Logistics Ltd"
+                    defaultValue={customerDraft.businessName ?? ""}
                   />
                 </FieldGroup>
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FieldGroup label="Email" htmlFor="email" required>
-                  <TextInput id="email" name="email" type="email" icon={Mail} required placeholder="james@example.com" />
+                  <TextInput id="email" name="email" type="email" icon={Mail} required placeholder="james@example.com" defaultValue={customerDraft.email ?? ""} />
                 </FieldGroup>
                 <FieldGroup label="Phone Number" htmlFor="phone" required>
-                  <TextInput id="phone" name="phone" type="tel" icon={Phone} required placeholder="07700 900123" />
+                  <TextInput id="phone" name="phone" type="tel" icon={Phone} required placeholder="07700 900123" defaultValue={customerDraft.phone ?? ""} />
                 </FieldGroup>
               </div>
             </FieldSection>
@@ -639,16 +641,8 @@ export function AddCustomerButton({
             <FieldSection title="Communication preferences">
               <div className="space-y-2 text-sm text-slate-700">
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" name="emailOptIn" defaultChecked className="rounded border-slate-300" />
+                  <input type="checkbox" name="emailOptIn" defaultChecked={customerDraft.emailOptIn === undefined || customerDraft.emailOptIn === "on"} className="rounded border-slate-300" />
                   Email reminders and updates
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="smsOptIn" className="rounded border-slate-300" />
-                  SMS reminders and updates
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="marketingOptIn" className="rounded border-slate-300" />
-                  Marketing communications
                 </label>
               </div>
             </FieldSection>
@@ -678,35 +672,15 @@ export function AddCustomerButton({
           <form className="space-y-6" onSubmit={handleVehicleSubmit}>
             <FieldSection title="Registration">
               <FieldGroup label="Registration number" htmlFor="registration" required>
-                <div className="flex gap-2">
-                  <TextInput
-                    id="registration"
-                    name="registration"
-                    required
-                    className="uppercase"
-                    value={vehicleDraft.registration}
-                    onChange={(e) => {
-                      setVehicleDraft({ ...vehicleDraft, registration: e.target.value });
-                      setLookupState("idle");
-                    }}
-                    placeholder="LM19 XYZ"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleLookup}
-                    disabled={lookupState === "loading" || !vehicleDraft.registration.trim()}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    {lookupState === "loading" ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-                    Find vehicle
-                  </button>
-                </div>
-                {lookupState === "found" ? (
-                  <p className="flex items-center gap-1 text-xs text-emerald-700">
-                    <CheckCircle2 size={13} /> Found — review and confirm below.
-                  </p>
-                ) : null}
-                {lookupError ? <p className="text-xs text-amber-700">{lookupError}</p> : null}
+                <TextInput
+                  id="registration"
+                  name="registration"
+                  required
+                  className="uppercase"
+                  value={vehicleDraft.registration}
+                  onChange={(e) => setVehicleDraft({ ...vehicleDraft, registration: e.target.value })}
+                  placeholder="LM19 XYZ"
+                />
               </FieldGroup>
             </FieldSection>
 
@@ -715,19 +689,20 @@ export function AddCustomerButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipVehicle}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("customer"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipVehicle}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"
@@ -782,10 +757,10 @@ export function AddCustomerButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FieldGroup label="Date" htmlFor="date" required>
-                <TextInput id="date" name="date" type="date" icon={CalendarClock} required />
+                <TextInput id="date" name="date" type="date" icon={CalendarClock} required defaultValue={bookingDraft.date ?? ""} />
               </FieldGroup>
               <FieldGroup label="Time" htmlFor="time" required>
-                <TextInput id="time" name="time" type="time" icon={Clock} required defaultValue="09:00" />
+                <TextInput id="time" name="time" type="time" icon={Clock} required defaultValue={bookingDraft.time ?? "09:00"} />
               </FieldGroup>
               <FieldGroup label="Duration (mins)" htmlFor="durationMinutes">
                 <TextInput
@@ -795,12 +770,12 @@ export function AddCustomerButton({
                   icon={Timer}
                   min="15"
                   step="15"
-                  defaultValue="60"
+                  defaultValue={bookingDraft.durationMinutes ?? "60"}
                 />
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Est. Price (£)" htmlFor="estPrice">
+            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice">
               <TextInput
                 id="estPrice"
                 name="estPrice"
@@ -816,7 +791,7 @@ export function AddCustomerButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldGroup label="Priority" htmlFor="priority">
-                <Select id="priority" name="priority" icon={Flag} defaultValue="medium">
+                <Select id="priority" name="priority" icon={Flag} defaultValue={bookingDraft.priority ?? "medium"}>
                   {JOB_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
                       {JOB_PRIORITY_LABELS[p]}
@@ -825,7 +800,7 @@ export function AddCustomerButton({
                 </Select>
               </FieldGroup>
               <FieldGroup label="Technician" htmlFor="employeeId">
-                <Select id="employeeId" name="employeeId" icon={Wrench} defaultValue="">
+                <Select id="employeeId" name="employeeId" icon={Wrench} defaultValue={bookingDraft.employeeId ?? ""}>
                   <option value="">Unassigned</option>
                   {activeEmployees.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -837,7 +812,7 @@ export function AddCustomerButton({
             </div>
 
             <FieldGroup label="Bay" htmlFor="bay">
-              <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" />
+              <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" defaultValue={bookingDraft.bay ?? ""} />
             </FieldGroup>
 
             <FieldSection title="Where will this job take place?">
@@ -869,26 +844,27 @@ export function AddCustomerButton({
             <FieldGroup label="Notes" htmlFor="notes">
               <div className="relative">
                 <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
-                <TextArea id="notes" name="notes" rows={3} className="pl-9" placeholder="Any additional details..." />
+                <TextArea id="notes" name="notes" rows={3} className="pl-9" placeholder="Any additional details..." defaultValue={bookingDraft.notes ?? ""} />
               </div>
             </FieldGroup>
 
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipBooking}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("vehicle"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipBooking}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"
@@ -905,7 +881,7 @@ export function AddCustomerButton({
           <form className="space-y-6" onSubmit={handleItemsSubmit}>
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Labour lines</label>
+                <label className="text-sm font-medium text-slate-700">Labour / service charges</label>
                 <button
                   type="button"
                   onClick={() => setLabourLines((lines) => [...lines, newLabourLine()])}
@@ -914,6 +890,7 @@ export function AddCustomerButton({
                   <Plus size={14} /> Add labour
                 </button>
               </div>
+              <p className="mb-2 text-xs text-slate-500">Enter the work done, time spent and charge per hour.</p>
               <div className="space-y-2.5">
                 {labourLines.map((line) => (
                   <div
@@ -921,16 +898,19 @@ export function AddCustomerButton({
                     className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
                   >
                     <div className="col-span-12 sm:col-span-6">
+                      <span className="mb-1 block text-xs text-slate-500">Work description</span>
                       <TextInput
-                        aria-label="Description"
-                        placeholder="Description"
+                        aria-label="Work description"
+                        placeholder="Work done (e.g. oil change)"
                         value={line.description}
                         onChange={(e) => updateLabourLine(line.id, { description: e.target.value })}
                       />
                     </div>
                     <div className="col-span-5 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Hours worked</span>
                       <TextInput
-                        aria-label="Hours"
+                        aria-label="Hours worked"
+                        placeholder="Hours"
                         type="number"
                         icon={Clock}
                         min="0"
@@ -940,8 +920,9 @@ export function AddCustomerButton({
                       />
                     </div>
                     <div className="col-span-5 sm:col-span-3">
+                      <span className="mb-1 block text-xs text-slate-500">Rate / hour (£)</span>
                       <TextInput
-                        aria-label="Rate per hour"
+                        aria-label="Hourly rate in pounds"
                         type="number"
                         icon={PoundSterling}
                         min="0"
@@ -968,7 +949,7 @@ export function AddCustomerButton({
 
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Parts used</label>
+                <label className="text-sm font-medium text-slate-700">Parts / materials charged</label>
                 <button
                   type="button"
                   onClick={() => setPartLines((lines) => [...lines, newPartLine()])}
@@ -977,6 +958,7 @@ export function AddCustomerButton({
                   <Plus size={14} /> Add part
                 </button>
               </div>
+              <p className="mb-2 text-xs text-slate-500">Choose a stock part or enter a custom part, quantity and price per item.</p>
               <div className="space-y-2.5">
                 {partLines.map((line) => (
                   <div
@@ -984,7 +966,8 @@ export function AddCustomerButton({
                     className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
                   >
                     <div className="col-span-12 sm:col-span-4">
-                      <Select aria-label="Part" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
+                      <span className="mb-1 block text-xs text-slate-500">Stock part</span>
+                      <Select aria-label="Stock part" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
                         <option value="">Custom / not in inventory</option>
                         {parts.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -994,16 +977,19 @@ export function AddCustomerButton({
                       </Select>
                     </div>
                     <div className="col-span-12 sm:col-span-3">
+                      <span className="mb-1 block text-xs text-slate-500">Part name</span>
                       <TextInput
-                        aria-label="Description"
-                        placeholder="Description"
+                        aria-label="Part description"
+                        placeholder="Part name"
                         value={line.description}
                         onChange={(e) => updatePartLine(line.id, { description: e.target.value })}
                       />
                     </div>
                     <div className="col-span-4 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Quantity</span>
                       <TextInput
-                        aria-label="Quantity"
+                        aria-label="Number of parts"
+                        placeholder="Qty"
                         type="number"
                         min="1"
                         step="1"
@@ -1012,8 +998,9 @@ export function AddCustomerButton({
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-2">
+                      <span className="mb-1 block text-xs text-slate-500">Price each (£)</span>
                       <TextInput
-                        aria-label="Unit price"
+                        aria-label="Price per part in pounds"
                         type="number"
                         icon={PoundSterling}
                         min="0"
@@ -1056,19 +1043,20 @@ export function AddCustomerButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipItems}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("booking"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipItems}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"
@@ -1085,7 +1073,7 @@ export function AddCustomerButton({
           <form className="space-y-5" onSubmit={handleInvoiceSubmit}>
             <p className="rounded-lg bg-accent-50 px-3 py-2 text-xs text-accent-800">
               {jobId
-                ? "Pre-filled from the job's items — edit anything below before creating the invoice. It stays editable after creation too."
+                ? "Pre-filled from the booking price and job items — review the charges below before creating the invoice."
                 : "No job linked — add line items manually. The invoice stays editable after creation."}
             </p>
 
@@ -1119,7 +1107,7 @@ export function AddCustomerButton({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldGroup label="Invoice Date" htmlFor="invoiceDate" required>
-                <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} required />
+                <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} required />
               </FieldGroup>
               <FieldGroup label="Due Date" htmlFor="dueDate" required>
                 <TextInput id="dueDate" name="dueDate" type="date" icon={Calendar} required />
@@ -1229,19 +1217,20 @@ export function AddCustomerButton({
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
             <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
-              <button
-                type="button"
-                onClick={skipInvoice}
-                className="mr-auto text-sm font-medium text-slate-500 hover:text-slate-700"
-              >
-                Skip for now
-              </button>
+              <button type="button" onClick={() => { setError(null); setStep("items"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={skipInvoice}
+                className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100"
+              >
+                Skip for now
               </button>
               <button
                 type="submit"
