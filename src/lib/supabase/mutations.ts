@@ -890,8 +890,25 @@ export async function acceptBookingRequest(
 
   if (requestError || !request) return { error: "Booking request not found or already actioned." };
 
+  // A public request carries a registration, not a vehicle ID. Link the
+  // selected customer's existing vehicle when the registration matches.
+  let vehicleId: string | undefined;
+  const registration = request.vehicle_registration?.trim().toUpperCase().replace(/\s+/g, "");
+  if (registration) {
+    const { data: vehicle, error: vehicleError } = await supabase
+      .from("vehicles")
+      .select("id")
+      .eq("garage_id", garageId)
+      .eq("customer_id", input.customerId)
+      .eq("registration_normalized", registration)
+      .maybeSingle();
+    if (vehicleError) return { error: vehicleError.message };
+    vehicleId = vehicle?.id;
+  }
+
   const bookingResult = await saveBooking({
     customerId: input.customerId,
+    vehicleId,
     jobType: request.job_type as JobType,
     date: input.date,
     time: input.time,
