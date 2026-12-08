@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useActionState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
@@ -63,30 +64,42 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-950 px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3">
-          <BrandMark size={48} />
-          <div className="text-center">
-            <p className="text-lg font-semibold text-white">My Garage CRM</p>
-            <p className="text-sm text-slate-400">Sign in to your workshop console</p>
+    <div className="flex min-h-screen items-center justify-center bg-brand-950 px-4 py-8 lg:px-10">
+      <div className="grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="mb-6 flex flex-col items-center gap-3">
+            <BrandMark size={48} />
+            <div className="text-center">
+              <p className="text-lg font-semibold text-white">My Garage CRM</p>
+              <p className="text-sm text-slate-400">Sign in to your workshop console</p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-2xl shadow-slate-950/25">
+            <Suspense fallback={null}>
+              <LoginForm />
+            </Suspense>
+          </div>
+
+          <p className="mt-5 text-center text-sm text-slate-400">
+            No account yet?{" "}
+            <Link href="/signup" className="font-medium text-white hover:underline">
+              Create one
+            </Link>
+          </p>
+          <div className="mt-2 flex justify-center rounded-lg bg-white">
+            <InstallAppButton light />
           </div>
         </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-2xl shadow-slate-950/25">
-          <Suspense fallback={null}>
-            <LoginForm />
-          </Suspense>
-        </div>
-
-        <p className="mt-5 text-center text-sm text-slate-400">
-          No account yet?{" "}
-          <Link href="/signup" className="font-medium text-white hover:underline">
-            Create one
-          </Link>
-        </p>
-        <div className="mt-2 flex justify-center rounded-lg bg-white">
-          <InstallAppButton light />
+        <div className="relative hidden h-[min(82vh,720px)] min-h-[520px] overflow-hidden rounded-3xl lg:block">
+          <Image
+            src="/garage-login-workshop.webp"
+            alt="Mechanic inspecting a car in a modern workshop"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+            priority
+          />
         </div>
       </div>
     </div>
