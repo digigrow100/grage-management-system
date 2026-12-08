@@ -14,11 +14,7 @@ export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 flex-col bg-brand-950 md:flex">
       <div className="flex items-center gap-2 px-5 py-5">
-        <BrandMark />
-        <div>
-          <p className="text-sm font-semibold text-white">My Garage CRM</p>
-          <p className="text-xs text-slate-400">MVP Console</p>
-        </div>
+        <BrandMark size={48} />
       </div>
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
         {groups.map((group, idx) => (
@@ -54,9 +50,6 @@ export function Sidebar() {
       </nav>
       <div className="border-t border-white/10 px-5 py-4">
         <InstallAppButton />
-        <p className="text-xs text-slate-500">
-          My Garage CRM
-        </p>
       </div>
     </aside>
   );

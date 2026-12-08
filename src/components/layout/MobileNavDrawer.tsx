@@ -41,11 +41,7 @@ export function MobileNavDrawer() {
       <div className="relative flex h-full w-72 max-w-[80vw] flex-col bg-brand-950 animate-[drawer-in_200ms_ease-out]">
         <div className="flex items-center justify-between gap-2 px-5 py-5">
           <div className="flex items-center gap-2">
-            <BrandMark />
-            <div>
-              <p className="text-sm font-semibold text-white">My Garage CRM</p>
-              <p className="text-xs text-slate-400">MVP Console</p>
-            </div>
+            <BrandMark size={48} />
           </div>
           <button
             type="button"
