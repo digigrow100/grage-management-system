@@ -33,6 +33,7 @@ export function CreatePurchaseOrderButton({
   const [lines, setLines] = useState<DraftLine[]>([newLine()]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [orderDate, setOrderDate] = useState("");
 
   const total = lines.reduce((sum, l) => sum + l.quantityOrdered * l.unitCost, 0);
 
@@ -133,10 +134,10 @@ export function CreatePurchaseOrderButton({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Order Date" htmlFor="orderDate">
-              <TextInput id="orderDate" name="orderDate" type="date" icon={Calendar} />
+              <TextInput id="orderDate" name="orderDate" type="date" icon={Calendar} value={orderDate} onChange={(event) => setOrderDate(event.target.value)} />
             </FieldGroup>
             <FieldGroup label="Expected Date" htmlFor="expectedDate">
-              <TextInput id="expectedDate" name="expectedDate" type="date" icon={Calendar} />
+              <TextInput id="expectedDate" name="expectedDate" type="date" icon={Calendar} min={orderDate || undefined} />
             </FieldGroup>
           </div>
 

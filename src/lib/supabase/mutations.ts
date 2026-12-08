@@ -1677,6 +1677,26 @@ export interface PartInput {
   tyreSpeedRating?: string | null;
 }
 
+function validatePartInput(input: PartInput): string | null {
+  if (!input.name.trim() || !input.sku.trim()) return "Part name and SKU are required.";
+  if (!Number.isSafeInteger(input.stockLevel) || input.stockLevel < 0 ||
+      !Number.isSafeInteger(input.reorderLevel) || input.reorderLevel < 0) {
+    return "Stock and reorder levels must be non-negative whole numbers.";
+  }
+  if (!Number.isFinite(input.costPrice) || input.costPrice < 0 ||
+      !Number.isFinite(input.sellPrice) || input.sellPrice < 0) {
+    return "Cost and sell prices must be non-negative amounts.";
+  }
+  if (input.productType === "tyre") {
+    if ([input.tyreWidth, input.tyreProfile].some((value) =>
+      value != null && (!Number.isSafeInteger(value) || value <= 0)) ||
+      (input.tyreRimSize != null && (!Number.isFinite(input.tyreRimSize) || input.tyreRimSize <= 0))) {
+      return "Tyre width, profile and rim size must be positive numbers.";
+    }
+  }
+  return null;
+}
+
 function partWriteFields(input: PartInput) {
   return {
     sku: input.sku,
@@ -1698,6 +1718,8 @@ function partWriteFields(input: PartInput) {
 }
 
 export async function addPart(input: PartInput): Promise<MutationResult> {
+  const validationError = validatePartInput(input);
+  if (validationError) return { error: validationError };
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
 
@@ -1718,12 +1740,14 @@ export async function updatePart(
   id: string,
   input: PartInput
 ): Promise<MutationResult> {
+  const validationError = validatePartInput(input);
+  if (validationError) return { error: validationError };
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
 
   const { error } = await supabase
     .from("parts")
-    .update(partWriteFields(input))
+    .update({ ...partWriteFields(input), stock_level: input.stockLevel })
     .eq("id", id)
     .eq("garage_id", garageId);
 
@@ -2012,6 +2036,14 @@ export async function createPurchaseOrder(
 
   if (input.lines.length === 0) {
     return { error: "Add at least one line before creating a purchase order." };
+  }
+  if (input.orderDate && input.expectedDate && input.expectedDate < input.orderDate) {
+    return { error: "Expected date cannot be before order date." };
+  }
+  if (input.lines.some((line) => !line.description.trim() ||
+      !Number.isSafeInteger(line.quantityOrdered) || line.quantityOrdered <= 0 ||
+      !Number.isFinite(line.unitCost) || line.unitCost < 0)) {
+    return { error: "Each line needs a description, positive whole-number quantity and non-negative cost." };
   }
 
   const supabase = await createClient();

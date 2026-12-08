@@ -149,13 +149,13 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
           {productType === "tyre" ? (
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-slate-100 p-3 sm:grid-cols-5">
               <FieldGroup label="Width" htmlFor="tyreWidth">
-                <TextInput id="tyreWidth" name="tyreWidth" type="number" icon={Gauge} placeholder="205" />
+                <TextInput id="tyreWidth" name="tyreWidth" type="number" min="1" step="1" icon={Gauge} placeholder="205" />
               </FieldGroup>
               <FieldGroup label="Profile" htmlFor="tyreProfile">
-                <TextInput id="tyreProfile" name="tyreProfile" type="number" placeholder="55" />
+                <TextInput id="tyreProfile" name="tyreProfile" type="number" min="1" step="1" placeholder="55" />
               </FieldGroup>
               <FieldGroup label="Rim" htmlFor="tyreRimSize">
-                <TextInput id="tyreRimSize" name="tyreRimSize" type="number" step="0.1" placeholder="16" />
+                <TextInput id="tyreRimSize" name="tyreRimSize" type="number" min="0.1" step="0.1" placeholder="16" />
               </FieldGroup>
               <FieldGroup label="Load index" htmlFor="tyreLoadIndex">
                 <TextInput id="tyreLoadIndex" name="tyreLoadIndex" placeholder="91" />

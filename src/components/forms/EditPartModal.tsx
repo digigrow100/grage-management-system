@@ -159,18 +159,21 @@ export function EditPartButton({
                   id="tyreWidth"
                   name="tyreWidth"
                   type="number"
+                  min="1"
+                  step="1"
                   icon={Gauge}
                   defaultValue={part.tyreWidth ?? ""}
                 />
               </FieldGroup>
               <FieldGroup label="Profile" htmlFor="tyreProfile">
-                <TextInput id="tyreProfile" name="tyreProfile" type="number" defaultValue={part.tyreProfile ?? ""} />
+                <TextInput id="tyreProfile" name="tyreProfile" type="number" min="1" step="1" defaultValue={part.tyreProfile ?? ""} />
               </FieldGroup>
               <FieldGroup label="Rim" htmlFor="tyreRimSize">
                 <TextInput
                   id="tyreRimSize"
                   name="tyreRimSize"
                   type="number"
+                  min="0.1"
                   step="0.1"
                   defaultValue={part.tyreRimSize ?? ""}
                 />
