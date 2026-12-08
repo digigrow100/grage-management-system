@@ -438,6 +438,18 @@ export interface VehicleInput extends VehicleDvlaInput {
   lastServiceDate?: string | null;
 }
 
+function validateVehicleInput(input: VehicleInput): string | null {
+  if (!input.registration.trim()) return "Registration number is required.";
+  if (
+    input.year != null &&
+    (!Number.isInteger(input.year) || input.year < 1886 || input.year > new Date().getFullYear() + 1)
+  ) return "Year must be a valid vehicle model year.";
+  if (input.mileage != null && (!Number.isSafeInteger(input.mileage) || input.mileage < 0)) {
+    return "Mileage must be a non-negative whole number.";
+  }
+  return null;
+}
+
 async function recordMileageIfChanged(
   supabase: Awaited<ReturnType<typeof createClient>>,
   garageId: string,
@@ -463,6 +475,9 @@ export async function addVehicle(
     if (err instanceof PermissionError) return { error: err.message };
     throw err;
   }
+
+  const validationError = validateVehicleInput(input);
+  if (validationError) return { error: validationError };
 
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
@@ -517,6 +532,9 @@ export async function updateVehicle(
     if (err instanceof PermissionError) return { error: err.message };
     throw err;
   }
+
+  const validationError = validateVehicleInput(input);
+  if (validationError) return { error: validationError };
 
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
@@ -1341,6 +1359,26 @@ export async function addInvoice(input: InvoiceInput): Promise<MutationResult> {
 }
 
 async function saveInvoice(input: InvoiceInput, id: string | null): Promise<MutationResult> {
+  const validDate = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  if (!validDate(input.invoiceDate) || !validDate(input.dueDate)) {
+    return { error: "Enter valid invoice and due dates." };
+  }
+  if (input.dueDate < input.invoiceDate) {
+    return { error: "Due date cannot be before invoice date." };
+  }
+  if (!Number.isFinite(input.vatRate) || input.vatRate < 0 || input.vatRate > 100) {
+    return { error: "VAT rate must be between 0 and 100%." };
+  }
+  const lineItems = input.lineItems.filter((item) => item.description.trim());
+  if (lineItems.length === 0) return { error: "Add at least one invoice item." };
+  if (lineItems.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0 ||
+    !Number.isFinite(item.unitPrice) || item.unitPrice < 0)) {
+    return { error: "Invoice quantities must be positive and prices cannot be negative." };
+  }
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
   const { jobIds, ...fields } = input;
@@ -1349,7 +1387,7 @@ async function saveInvoice(input: InvoiceInput, id: string | null): Promise<Muta
     p_id: id,
     p_input: {
       ...fields,
-      lineItems: fields.lineItems.filter((item) => item.description.trim()),
+      lineItems,
     },
     p_job_ids: jobIds ?? [],
   });
@@ -2918,8 +2956,26 @@ export async function updateGarageSettings(
     return { error: "You can only edit the currently selected garage." };
   }
 
+  if (!input.garageName.trim()) return { error: "Garage name is required." };
+  if (!Number.isFinite(input.defaultVatRate) || input.defaultVatRate < 0 || input.defaultVatRate > 100) {
+    return { error: "Default VAT rate must be between 0 and 100%." };
+  }
+  if (!Number.isFinite(input.defaultLabourRate ?? 0) || (input.defaultLabourRate ?? 0) < 0) {
+    return { error: "Default labour rate cannot be negative." };
+  }
+  const timezone = input.timezone?.trim() || "Europe/London";
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: timezone });
+  } catch {
+    return { error: "Enter a valid IANA timezone, such as Europe/London." };
+  }
+  const currency = input.currency?.trim().toUpperCase() || "GBP";
+  if (!Intl.supportedValuesOf("currency").includes(currency)) {
+    return { error: "Enter a valid three-letter currency code." };
+  }
+
   const payload = {
-    garage_name: input.garageName,
+    garage_name: input.garageName.trim(),
     address_line: input.addressLine,
     city: input.city,
     post_code: input.postCode,
@@ -2928,8 +2984,8 @@ export async function updateGarageSettings(
     invoice_prefix: input.invoicePrefix,
     contact_email: input.contactEmail || null,
     contact_phone: input.contactPhone || null,
-    timezone: input.timezone || "Europe/London",
-    currency: input.currency || "GBP",
+    timezone,
+    currency,
     vat_mode: input.vatMode || "not_registered",
     default_labour_rate: input.defaultLabourRate ?? 0,
   };
@@ -3153,6 +3209,19 @@ export async function updateCalendarSettings(
     throw err;
   }
 
+  if (!Number.isInteger(input.calendarStartHour) || !Number.isInteger(input.calendarEndHour) ||
+      input.calendarStartHour < 0 || input.calendarStartHour > 23 ||
+      input.calendarEndHour < 1 || input.calendarEndHour > 24 ||
+      input.calendarEndHour <= input.calendarStartHour) {
+    return { error: "The day must end after it starts (hours 0–24)." };
+  }
+  if (![15, 30, 60].includes(input.calendarSlotMinutes)) {
+    return { error: "Choose a 15, 30, or 60 minute calendar slot." };
+  }
+  if (!Number.isInteger(input.smartGapMinutes) || input.smartGapMinutes < 0) {
+    return { error: "The gap between jobs must be zero or more minutes." };
+  }
+
   const supabase = await createClient();
   const garageId = await getCurrentGarageId();
 
@@ -3187,6 +3256,12 @@ export async function addClosure(input: ClosureInput): Promise<MutationResult> {
   } catch (err) {
     if (err instanceof PermissionError) return { error: err.message };
     throw err;
+  }
+
+  const startsAt = new Date(input.startsAt).getTime();
+  const endsAt = new Date(input.endsAt).getTime();
+  if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) {
+    return { error: "Closure must end after it starts." };
   }
 
   const supabase = await createClient();

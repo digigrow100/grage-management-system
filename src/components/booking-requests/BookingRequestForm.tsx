@@ -12,20 +12,32 @@ export function BookingRequestForm({ token }: { token: string }) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
 
     const formData = new FormData(e.currentTarget);
+    const customerEmail = String(formData.get("customerEmail") ?? "").trim();
+    const customerPhone = String(formData.get("customerPhone") ?? "").trim();
+    const preferredDate = String(formData.get("preferredDate") ?? "");
+    const preferredTime = String(formData.get("preferredTime") ?? "");
+    if (!customerEmail && !customerPhone) {
+      setError("Enter an email address or phone number so the garage can contact you.");
+      return;
+    }
+    if (preferredTime && !preferredDate) {
+      setError("Choose a preferred date when entering a time.");
+      return;
+    }
+    setSubmitting(true);
     const result = await submitBookingRequest(token, {
       customerName: String(formData.get("customerName") ?? ""),
-      customerEmail: String(formData.get("customerEmail") ?? ""),
-      customerPhone: String(formData.get("customerPhone") ?? ""),
+      customerEmail,
+      customerPhone,
       vehicleRegistration: String(formData.get("vehicleRegistration") ?? ""),
       vehicleMake: String(formData.get("vehicleMake") ?? ""),
       vehicleModel: String(formData.get("vehicleModel") ?? ""),
       jobType: String(formData.get("jobType") ?? "other") as JobType,
-      preferredDate: String(formData.get("preferredDate") ?? ""),
-      preferredTime: String(formData.get("preferredTime") ?? ""),
+      preferredDate,
+      preferredTime,
       notes: String(formData.get("notes") ?? ""),
     });
 

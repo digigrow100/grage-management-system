@@ -125,6 +125,9 @@ export function VehicleFields({
           <TextInput
             id="year"
             type="number"
+            min={1886}
+            max={new Date().getFullYear() + 1}
+            step={1}
             value={draft.year ?? ""}
             onChange={(e) =>
               setDraft({ ...draft, year: e.target.value ? Number(e.target.value) : undefined })
@@ -137,6 +140,8 @@ export function VehicleFields({
           <TextInput
             id="mileage"
             type="number"
+            min={0}
+            step={1}
             value={draft.mileage ?? ""}
             onChange={(e) =>
               setDraft({
