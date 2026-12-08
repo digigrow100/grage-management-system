@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Car, X } from "lucide-react";
+import { X } from "lucide-react";
+import { BrandMark } from "./BrandMark";
+import { InstallAppButton } from "./InstallAppButton";
 import { cn } from "@/lib/cn";
 import { groupedNavItems } from "@/lib/nav-items";
 import { useNavDrawer } from "./NavDrawerContext";
@@ -39,9 +41,7 @@ export function MobileNavDrawer() {
       <div className="relative flex h-full w-72 max-w-[80vw] flex-col bg-brand-950 animate-[drawer-in_200ms_ease-out]">
         <div className="flex items-center justify-between gap-2 px-5 py-5">
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-600 text-white shadow-sm shadow-accent-600/40">
-              <Car size={18} />
-            </div>
+            <BrandMark />
             <div>
               <p className="text-sm font-semibold text-white">My Garage CRM</p>
               <p className="text-xs text-slate-400">MVP Console</p>
@@ -87,6 +87,7 @@ export function MobileNavDrawer() {
           ))}
         </nav>
         <div className="border-t border-white/10 px-5 py-4">
+          <InstallAppButton />
           <p className="text-xs text-slate-500">
             Frontend MVP &middot; Supabase not yet connected
           </p>

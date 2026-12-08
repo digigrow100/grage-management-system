@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Car } from "lucide-react";
+import { BrandMark } from "./BrandMark";
+import { InstallAppButton } from "./InstallAppButton";
 import { cn } from "@/lib/cn";
 import { groupedNavItems } from "@/lib/nav-items";
 
@@ -13,9 +14,7 @@ export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 flex-col bg-brand-950 md:flex">
       <div className="flex items-center gap-2 px-5 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-600 text-white shadow-sm shadow-accent-600/40">
-          <Car size={18} />
-        </div>
+        <BrandMark />
         <div>
           <p className="text-sm font-semibold text-white">My Garage CRM</p>
           <p className="text-xs text-slate-400">MVP Console</p>
@@ -54,6 +53,7 @@ export function Sidebar() {
         ))}
       </nav>
       <div className="border-t border-white/10 px-5 py-4">
+        <InstallAppButton />
         <p className="text-xs text-slate-500">
           My Garage CRM
         </p>

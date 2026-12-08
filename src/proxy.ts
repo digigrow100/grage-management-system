@@ -2,7 +2,14 @@ import { type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === "/api/vehicles/lookup") return;
+  const path = request.nextUrl.pathname;
+  if (
+    path === "/api/vehicles/lookup" ||
+    path === "/manifest.webmanifest" ||
+    path === "/opengraph-image" ||
+    path === "/api/app-icon/192" ||
+    path === "/api/app-icon/512"
+  ) return;
   return updateSession(request);
 }
 

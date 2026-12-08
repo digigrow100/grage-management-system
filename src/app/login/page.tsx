@@ -3,7 +3,9 @@
 import { Suspense, useActionState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Car, Lock, Mail } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { signIn, type AuthActionState } from "@/lib/supabase/actions";
 import { FieldGroup, TextInput } from "@/components/ui/Field";
 
@@ -64,9 +66,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-brand-950 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-600 text-white shadow-sm shadow-accent-600/40">
-            <Car size={22} />
-          </div>
+          <BrandMark size={48} />
           <div className="text-center">
             <p className="text-lg font-semibold text-white">My Garage CRM</p>
             <p className="text-sm text-slate-400">Sign in to your workshop console</p>
@@ -85,6 +85,9 @@ export default function LoginPage() {
             Create one
           </Link>
         </p>
+        <div className="mt-2 flex justify-center rounded-lg bg-white">
+          <InstallAppButton light />
+        </div>
       </div>
     </div>
   );
