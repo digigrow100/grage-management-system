@@ -81,6 +81,25 @@ body {
   padding-bottom: 0;
 }
 
+.inventory-form {
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.inventory-form input,
+.inventory-form select {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+/* Keep focused iPhone controls large enough to avoid automatic page zoom. */
+@supports (-webkit-touch-callout: none) {
+  .inventory-form input:focus,
+  .inventory-form select:focus {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 639px) {
   .form-modal-body form > .fixed.bottom-0 {
     position: sticky;
