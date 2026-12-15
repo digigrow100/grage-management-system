@@ -32,6 +32,7 @@ import {
   EMPTY_STORAGE_VALUES,
   buildServiceDetails,
   defaultServiceValues,
+  SERVICE_FIELD_CONFIG,
   storageTotal,
   type ServiceFieldValues,
   type StorageFormValues,
@@ -118,6 +119,7 @@ export function BookJobButton({
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
+  const [bookingPage, setBookingPage] = useState<"main" | "address" | "service">("main");
   const [estPrice, setEstPrice] = useState("");
   const [serviceValues, setServiceValues] = useState<ServiceFieldValues>({});
   const [storageValues, setStorageValues] = useState<StorageFormValues>(EMPTY_STORAGE_VALUES);
@@ -140,6 +142,7 @@ export function BookJobButton({
     storageValues.neededBy < storageValues.startDate
       ? "Needed By date cannot be earlier than Start Date."
       : null;
+  const hasServiceFields = jobType === "vehicle_storage" || Boolean(jobType && SERVICE_FIELD_CONFIG[jobType]?.length);
 
   function resetAll() {
     setStep("booking");
@@ -149,6 +152,7 @@ export function BookJobButton({
     setBookingId("");
     setBookingDraft({});
     setJobType("");
+    setBookingPage("main");
     setEstPrice("");
     setServiceValues({});
     setStorageValues(EMPTY_STORAGE_VALUES);
@@ -173,6 +177,7 @@ export function BookJobButton({
     const wasStorage = jobType === "vehicle_storage";
 
     setJobType(nextType);
+    setBookingPage("main");
     setServiceValues(defaultServiceValues(nextType));
     setStorageValues(EMPTY_STORAGE_VALUES);
 
@@ -200,6 +205,15 @@ export function BookJobButton({
   // ---- Step 1: booking ----
   async function handleBookingSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (bookingPage === "main" && locationType !== "garage") {
+      setBookingPage("address");
+      return;
+    }
+    if (bookingPage !== "service" && hasServiceFields) {
+      setBookingPage("service");
+      return;
+    }
 
     if (jobType === "vehicle_storage" && storageError) {
       setError(storageError);
@@ -417,7 +431,7 @@ export function BookJobButton({
         title={STEPS[currentIndex]?.label ?? "Book a Job"}
         subtitle={
           step === "booking"
-            ? "Schedule a new booking"
+            ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : "Schedule a new booking"
             : step === "items"
               ? "Add labour and parts to the job"
               : "Review and create the invoice"
@@ -445,7 +459,7 @@ export function BookJobButton({
         </div>
 
         {step === "booking" ? (
-          <form className="space-y-5" onSubmit={handleBookingSubmit}>
+          <form className="booking-form space-y-5" data-booking-page={bookingPage} onSubmit={handleBookingSubmit}>
             <FieldGroup label="Customer" htmlFor="customer" required>
               <Select
                 id="customer"
@@ -507,7 +521,9 @@ export function BookJobButton({
               </Select>
             </FieldGroup>
 
-            {jobType ? (
+            {bookingPage === "service" && jobType ? (
+              <div className="service-fields">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent-700">Service details</p>
               <ServiceSpecificFields
                 jobType={jobType}
                 values={serviceValues}
@@ -516,6 +532,7 @@ export function BookJobButton({
                 onStorageChange={handleStorageChange}
                 storageError={storageError}
               />
+              </div>
             ) : null}
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -604,10 +621,13 @@ export function BookJobButton({
                   </button>
                 ))}
               </div>
-              {locationType !== "garage" ? (
-                <AddressAutocomplete value={location} onChange={setLocation} />
-              ) : null}
             </FieldSection>
+
+            {bookingPage === "address" ? (
+              <div className="booking-address-page">
+                <AddressAutocomplete value={location} onChange={setLocation} />
+              </div>
+            ) : null}
 
             <FieldGroup label="Notes" htmlFor="notes">
               <div className="relative">
@@ -615,7 +635,7 @@ export function BookJobButton({
                 <TextArea
                   id="notes"
                   name="notes"
-                  rows={4}
+                  rows={2}
                   className="pl-9"
                   placeholder="Any additional details about the job..."
                   defaultValue={bookingDraft.notes ?? ""}
@@ -624,25 +644,29 @@ export function BookJobButton({
             </FieldGroup>
 
             {error ? (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <p className="booking-error rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 {error}
               </p>
             ) : null}
 
-            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
+            <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:py-4 sm:[&>button]:flex-none">
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={() => {
+                  if (bookingPage === "service") setBookingPage(locationType === "garage" ? "main" : "address");
+                  else if (bookingPage === "address") setBookingPage("main");
+                  else handleClose();
+                }}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
-                Cancel
+                {bookingPage === "main" ? "Cancel" : "Back"}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
               >
-                {submitting ? "Booking..." : "Book Job & Continue"}
+                {submitting ? "Booking..." : (bookingPage === "main" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
               </button>
             </div>
           </form>

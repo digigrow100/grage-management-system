@@ -51,6 +51,7 @@ import {
   EMPTY_STORAGE_VALUES,
   buildServiceDetails,
   defaultServiceValues,
+  SERVICE_FIELD_CONFIG,
   storageTotal,
   type ServiceFieldValues,
   type StorageFormValues,
@@ -143,6 +144,7 @@ export function AddCustomerButton({
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
+  const [bookingPage, setBookingPage] = useState<"main" | "address" | "service">("main");
   const [estPrice, setEstPrice] = useState("");
   const [serviceValues, setServiceValues] = useState<ServiceFieldValues>({});
   const [storageValues, setStorageValues] = useState<StorageFormValues>(EMPTY_STORAGE_VALUES);
@@ -168,6 +170,7 @@ export function AddCustomerButton({
     storageValues.neededBy < storageValues.startDate
       ? "Needed By date cannot be earlier than Start Date."
       : null;
+  const hasServiceFields = jobType === "vehicle_storage" || Boolean(jobType && SERVICE_FIELD_CONFIG[jobType]?.length);
 
   function resetAll() {
     setStep("customer");
@@ -181,6 +184,7 @@ export function AddCustomerButton({
     setCustomerDraft({});
     setVehicleDraft(emptyVehicleDraft());
     setJobType("");
+    setBookingPage("main");
     setEstPrice("");
     setServiceValues({});
     setStorageValues(EMPTY_STORAGE_VALUES);
@@ -205,6 +209,7 @@ export function AddCustomerButton({
     const nextType = next as JobType | "";
     const wasStorage = jobType === "vehicle_storage";
     setJobType(nextType);
+    setBookingPage("main");
     setServiceValues(defaultServiceValues(nextType));
     setStorageValues(EMPTY_STORAGE_VALUES);
     if (wasStorage && nextType !== "vehicle_storage") setEstPrice("");
@@ -297,6 +302,14 @@ export function AddCustomerButton({
   // ---- Step 3: booking ----
   async function handleBookingSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (bookingPage === "main" && locationType !== "garage") {
+      setBookingPage("address");
+      return;
+    }
+    if (bookingPage !== "service" && hasServiceFields) {
+      setBookingPage("service");
+      return;
+    }
     if (jobType === "vehicle_storage" && storageError) {
       setError(storageError);
       return;
@@ -536,7 +549,7 @@ export function AddCustomerButton({
             : step === "vehicle"
               ? `Add a vehicle for ${customerName || "this customer"}`
               : step === "booking"
-                ? "Schedule a booking for this vehicle"
+                ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : "Schedule a booking for this vehicle"
                 : step === "items"
                   ? "Add labour and parts to the job"
                   : "Review and create the invoice"
@@ -719,7 +732,7 @@ export function AddCustomerButton({
         ) : null}
 
         {step === "booking" ? (
-          <form className="space-y-5" onSubmit={handleBookingSubmit}>
+          <form className="booking-form space-y-5" data-booking-page={bookingPage} onSubmit={handleBookingSubmit}>
             <FieldGroup label="Job Type" htmlFor="jobType" required>
               <Select
                 id="jobType"
@@ -740,7 +753,9 @@ export function AddCustomerButton({
               </Select>
             </FieldGroup>
 
-            {jobType ? (
+            {bookingPage === "service" && jobType ? (
+              <div className="service-fields">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent-700">Service details</p>
               <ServiceSpecificFields
                 jobType={jobType}
                 values={serviceValues}
@@ -756,6 +771,7 @@ export function AddCustomerButton({
                 }
                 storageError={storageError}
               />
+              </div>
             ) : null}
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -841,20 +857,27 @@ export function AddCustomerButton({
                   </button>
                 ))}
               </div>
-              {locationType !== "garage" ? <AddressAutocomplete value={location} onChange={setLocation} /> : null}
             </FieldSection>
+
+            {bookingPage === "address" ? (
+              <div className="booking-address-page">
+                <AddressAutocomplete value={location} onChange={setLocation} />
+              </div>
+            ) : null}
 
             <FieldGroup label="Notes" htmlFor="notes">
               <div className="relative">
                 <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
-                <TextArea id="notes" name="notes" rows={3} className="pl-9" placeholder="Any additional details..." defaultValue={bookingDraft.notes ?? ""} />
+                <TextArea id="notes" name="notes" rows={2} className="pl-9" placeholder="Any additional details..." defaultValue={bookingDraft.notes ?? ""} />
               </div>
             </FieldGroup>
 
-            {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+            {error ? <p className="booking-error rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
-            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
+            <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:py-4 sm:[&>button]:flex-none">
               <button type="button" onClick={(event) => {
+                if (bookingPage === "service") { setBookingPage(locationType === "garage" ? "main" : "address"); return; }
+                if (bookingPage === "address") { setBookingPage("main"); return; }
                 const form = event.currentTarget.form;
                 if (form) setBookingDraft(Object.fromEntries(new FormData(form).entries()) as Record<string, string>);
                 setError(null);
@@ -879,7 +902,7 @@ export function AddCustomerButton({
                 disabled={submitting}
                 className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
               >
-                {submitting ? "Booking..." : "Book Job & Continue"}
+                {submitting ? "Booking..." : (bookingPage === "main" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
               </button>
             </div>
           </form>

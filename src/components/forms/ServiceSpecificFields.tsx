@@ -25,9 +25,9 @@ export function ServiceSpecificFields({
       <div
         role="group"
         aria-label="Vehicle storage details"
-        className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+        className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <FieldGroup label="Start Date" htmlFor="storageStartDate">
             <TextInput
               id="storageStartDate"
@@ -84,14 +84,14 @@ export function ServiceSpecificFields({
     <div
       role="group"
       aria-label={`${jobType.replace(/_/g, " ")} details`}
-      className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2"
+      className="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
     >
       {fields.map((field) => {
         const value = values[field.name] ?? field.defaultValue;
         const inputId = `service-${field.name}`;
 
         return (
-          <div key={field.name} className={field.fullWidth ? "sm:col-span-2" : undefined}>
+          <div key={field.name} className={field.fullWidth ? "col-span-2" : undefined}>
             <FieldGroup label={field.label} htmlFor={inputId}>
               {field.kind === "select" ? (
                 <Select
