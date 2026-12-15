@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Boxes,
   Gauge,
-  Hash,
   Layers,
   Package,
   Plus,
@@ -124,7 +123,6 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
               <TextInput
                 id="sku"
                 name="sku"
-                icon={Hash}
                 required
                 placeholder="BRK-PAD-001"
                 className="uppercase"
@@ -135,7 +133,6 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
               <TextInput
                 id="category"
                 name="category"
-                icon={Tag}
                 placeholder="Brakes"
               />
             </FieldGroup>

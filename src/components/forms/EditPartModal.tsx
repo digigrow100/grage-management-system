@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Boxes,
   Gauge,
-  Hash,
   Layers,
   Package,
   Pencil,
@@ -124,7 +123,6 @@ export function EditPartButton({
               <TextInput
                 id="sku"
                 name="sku"
-                icon={Hash}
                 required
                 defaultValue={part.sku}
                 className="uppercase"
@@ -135,7 +133,6 @@ export function EditPartButton({
               <TextInput
                 id="category"
                 name="category"
-                icon={Tag}
                 defaultValue={part.category ?? ""}
               />
             </FieldGroup>
