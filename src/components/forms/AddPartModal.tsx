@@ -170,7 +170,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
           ) : null}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <FieldGroup label="Stock Level" htmlFor="stockLevel" required>
+            <FieldGroup label="Stock" htmlFor="stockLevel" required>
               <TextInput
                 id="stockLevel"
                 name="stockLevel"
@@ -183,7 +183,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
               />
             </FieldGroup>
 
-            <FieldGroup label="Reorder Level" htmlFor="reorderLevel" required>
+            <FieldGroup label="Reorder" htmlFor="reorderLevel" required>
               <TextInput
                 id="reorderLevel"
                 name="reorderLevel"
@@ -198,7 +198,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <FieldGroup label="Cost Price (£)" htmlFor="costPrice" required>
+            <FieldGroup label="Cost £" htmlFor="costPrice" required>
               <TextInput
                 id="costPrice"
                 name="costPrice"
@@ -211,7 +211,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
               />
             </FieldGroup>
 
-            <FieldGroup label="Sell Price (£)" htmlFor="sellPrice" required>
+            <FieldGroup label="Sell £" htmlFor="sellPrice" required>
               <TextInput
                 id="sellPrice"
                 name="sellPrice"

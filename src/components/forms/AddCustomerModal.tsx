@@ -631,7 +631,7 @@ export function AddCustomerButton({
               {customerType === "individual" ? (
                 <div className="grid grid-cols-2 gap-2.5">
                   <FieldGroup label="First name" htmlFor="firstName" required>
-                    <TextInput id="firstName" name="firstName" icon={User} required placeholder="James" defaultValue={customerDraft.firstName ?? ""} />
+                    <TextInput id="firstName" name="firstName" required placeholder="James" defaultValue={customerDraft.firstName ?? ""} />
                   </FieldGroup>
                   <FieldGroup label="Last name" htmlFor="lastName" required>
                     <TextInput id="lastName" name="lastName" required placeholder="Whitfield" defaultValue={customerDraft.lastName ?? ""} />

@@ -185,7 +185,7 @@ export function EditPartButton({
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldGroup label="Stock Level" htmlFor="stockLevel" required>
+            <FieldGroup label="Stock" htmlFor="stockLevel" required>
               <TextInput
                 id="stockLevel"
                 name="stockLevel"
@@ -198,7 +198,7 @@ export function EditPartButton({
               />
             </FieldGroup>
 
-            <FieldGroup label="Reorder Level" htmlFor="reorderLevel" required>
+            <FieldGroup label="Reorder" htmlFor="reorderLevel" required>
               <TextInput
                 id="reorderLevel"
                 name="reorderLevel"
@@ -213,7 +213,7 @@ export function EditPartButton({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldGroup label="Cost Price (£)" htmlFor="costPrice" required>
+            <FieldGroup label="Cost £" htmlFor="costPrice" required>
               <TextInput
                 id="costPrice"
                 name="costPrice"
@@ -226,7 +226,7 @@ export function EditPartButton({
               />
             </FieldGroup>
 
-            <FieldGroup label="Sell Price (£)" htmlFor="sellPrice" required>
+            <FieldGroup label="Sell £" htmlFor="sellPrice" required>
               <TextInput
                 id="sellPrice"
                 name="sellPrice"
