@@ -79,7 +79,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div ref={contentRef} className="form-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4">{children}</div>
+        <div ref={contentRef} className="form-modal-body min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4">{children}</div>
       </div>
     </div>,
     document.body
