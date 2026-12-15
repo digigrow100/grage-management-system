@@ -45,14 +45,14 @@ export function Modal({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
       <div
         className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm animate-[modal-fade_180ms_ease-out]"
         onClick={onClose}
       />
       <div
         className={cn(
-          "relative flex h-dvh w-full flex-col overflow-hidden bg-white shadow-2xl shadow-slate-950/25 ring-1 ring-slate-950/5 sm:h-auto sm:max-h-[88vh] sm:rounded-2xl animate-[modal-pop_180ms_ease-out]",
+          "relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl shadow-slate-950/25 ring-1 ring-slate-950/5 sm:max-h-[88vh] animate-[modal-pop_180ms_ease-out]",
           maxWidth
         )}
       >
@@ -79,7 +79,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div ref={contentRef} className="form-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 max-sm:pb-24">{children}</div>
+        <div ref={contentRef} className="form-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4">{children}</div>
       </div>
     </div>,
     document.body

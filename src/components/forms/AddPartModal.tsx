@@ -172,7 +172,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <FieldGroup label="Stock Level" htmlFor="stockLevel" required>
               <TextInput
                 id="stockLevel"
@@ -200,7 +200,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
             </FieldGroup>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <FieldGroup label="Cost Price (£)" htmlFor="costPrice" required>
               <TextInput
                 id="costPrice"

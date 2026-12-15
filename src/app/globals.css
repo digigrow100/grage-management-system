@@ -39,11 +39,11 @@ body {
 }
 
 /* Keep text field names available after a value replaces the placeholder. */
-.field-group:has([data-compact-label]) {
+.field-group:has([data-compact-label], [data-compact-fixed-label]) {
   position: relative;
 }
 
-.field-group:has([data-compact-label]) > .field-label-row {
+.field-group:has([data-compact-label], [data-compact-fixed-label]) > .field-label-row {
   position: absolute;
   z-index: 1;
   top: 3px;
@@ -56,24 +56,39 @@ body {
   left: 36px;
 }
 
-.field-group:has([data-compact-label]) .field-label {
+.field-group:has([data-compact-label], [data-compact-fixed-label]) .field-label {
   font-size: 10px;
   line-height: 12px;
   color: #64748b;
   opacity: 0;
 }
 
-.field-group:has([data-compact-label]:not(:placeholder-shown)) .field-label {
+.field-group:has([data-compact-label]:not(:placeholder-shown), [data-compact-fixed-label]) .field-label {
   opacity: 1;
 }
 
-.field-group:has([data-compact-label]) .field-hint {
+.field-group:has([data-compact-label], [data-compact-fixed-label]) .field-hint {
   display: none;
 }
 
 .field-group [data-compact-label]:not(:placeholder-shown) {
   padding-top: 15px;
   padding-bottom: 3px;
+}
+
+.field-group [data-compact-fixed-label] {
+  padding-top: 13px;
+  padding-bottom: 0;
+}
+
+@media (max-width: 639px) {
+  .form-modal-body form > .fixed.bottom-0 {
+    position: sticky;
+    inset-inline: auto;
+    bottom: -0.75rem;
+    margin-inline: -1rem;
+    margin-bottom: -0.75rem;
+  }
 }
 
 .form-modal-body form[class*="space-y-"] > :not(:last-child) {
