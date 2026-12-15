@@ -31,9 +31,14 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [productType, setProductType] = useState<ProductType>("part");
+  const [page, setPage] = useState<"main" | "tyre">("main");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (productType === "tyre" && page === "main") {
+      setPage("tyre");
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -64,6 +69,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
 
     setOpen(false);
     setProductType("part");
+    setPage("main");
     router.refresh();
   }
 
@@ -79,13 +85,13 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => { setOpen(false); setPage("main"); }}
         title="New Part"
         subtitle="Add a part, tyre, consumable, or wheel to your inventory"
         icon={Package}
         maxWidth="max-w-lg"
       >
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        <form className="inventory-form space-y-5" data-inventory-page={page} onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Part Name" htmlFor="name" required>
               <TextInput
@@ -102,7 +108,7 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
                 name="productType"
                 icon={Tag}
                 value={productType}
-                onChange={(e) => setProductType(e.target.value as ProductType)}
+                onChange={(e) => { setProductType(e.target.value as ProductType); setPage("main"); }}
               >
                 {PRODUCT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -146,8 +152,8 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
             </Select>
           </FieldGroup>
 
-          {productType === "tyre" ? (
-            <div className="grid grid-cols-2 gap-4 rounded-lg border border-slate-100 p-3 sm:grid-cols-5">
+          {productType === "tyre" && page === "tyre" ? (
+            <div className="tyre-fields grid grid-cols-2 gap-2.5 rounded-lg border border-slate-100 p-3 sm:grid-cols-5">
               <FieldGroup label="Width" htmlFor="tyreWidth">
                 <TextInput id="tyreWidth" name="tyreWidth" type="number" min="1" step="1" icon={Gauge} placeholder="205" />
               </FieldGroup>
@@ -223,25 +229,25 @@ export function AddPartButton({ suppliers = [] }: { suppliers?: Supplier[] }) {
           </div>
 
           {error ? (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p className="inventory-error rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           ) : null}
 
-          <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
+          <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => page === "tyre" ? setPage("main") : setOpen(false)}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
-              Cancel
+              {page === "tyre" ? "Back" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
             >
-              {submitting ? "Adding..." : "Add Part"}
+              {submitting ? "Adding..." : productType === "tyre" && page === "main" ? "Next" : "Add Part"}
             </button>
           </div>
         </form>
