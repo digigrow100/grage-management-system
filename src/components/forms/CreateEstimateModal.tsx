@@ -43,6 +43,8 @@ export function CreateEstimateButton({
   const [lines, setLines] = useState<DraftLine[]>([newLine()]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState<"details" | "items" | "review">("details");
+  const [activeLineIndex, setActiveLineIndex] = useState(0);
 
   const customerVehicles = useMemo(
     () => (customerId ? vehicles.filter((v) => v.customerId === customerId) : []),
@@ -58,25 +60,41 @@ export function CreateEstimateButton({
   }
 
   function addLine() {
+    setActiveLineIndex(lines.length);
     setLines((items) => [...items, newLine()]);
   }
 
   function removeLine(id: string) {
     setLines((items) => (items.length > 1 ? items.filter((l) => l.id !== id) : items));
+    setActiveLineIndex((index) => Math.max(0, Math.min(index, lines.length - 2)));
   }
 
   function reset() {
     setCustomerId("");
     setVatRate(defaultVatRate);
     setLines([newLine()]);
+    setPage("details");
+    setActiveLineIndex(0);
+    setError(null);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
 
     const formData = new FormData(e.currentTarget);
+    if (page === "details") {
+      if (!customerId || !formData.get("issueDate")) { setError("Choose a customer and issue date."); return; }
+      setPage("items");
+      return;
+    }
+    if (lines.some((line) => !line.description.trim() || !Number.isFinite(line.quantity) || line.quantity < 0.5 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0)) {
+      setPage("items");
+      setError("Enter a description, valid quantity and price for each item.");
+      return;
+    }
+    if (page === "items") { setPage("review"); return; }
+    setSubmitting(true);
     const result = await createEstimate({
       customerId,
       vehicleId: String(formData.get("vehicle") ?? ""),
@@ -122,8 +140,8 @@ export function CreateEstimateButton({
         icon={ClipboardList}
         maxWidth="max-w-2xl"
       >
-        <form className="space-y-5" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <div className={page === "details" ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
             <FieldGroup label="Customer" htmlFor="customer" required>
               <Select
                 id="customer"
@@ -158,7 +176,7 @@ export function CreateEstimateButton({
             </FieldGroup>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={page === "details" ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
             <FieldGroup label="Issue Date" htmlFor="issueDate" required>
               <TextInput
                 id="issueDate"
@@ -175,7 +193,7 @@ export function CreateEstimateButton({
             </FieldGroup>
           </div>
 
-          <div>
+          <div className={page === "items" ? "" : "hidden"}>
             <div className="mb-2.5 flex items-center justify-between">
               <label className="text-sm font-medium text-slate-700">Lines</label>
               <button
@@ -187,7 +205,7 @@ export function CreateEstimateButton({
               </button>
             </div>
             <div className="space-y-2.5">
-              {lines.map((l) => (
+              {lines.slice(activeLineIndex, activeLineIndex + 1).map((l) => (
                 <div
                   key={l.id}
                   className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
@@ -250,9 +268,16 @@ export function CreateEstimateButton({
                 </div>
               ))}
             </div>
+            {lines.length > 1 ? (
+              <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <button type="button" disabled={activeLineIndex === 0} onClick={() => setActiveLineIndex((index) => index - 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Previous item</button>
+                <span>Item {activeLineIndex + 1} of {lines.length}</span>
+                <button type="button" disabled={activeLineIndex >= lines.length - 1} onClick={() => setActiveLineIndex((index) => index + 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Next item</button>
+              </div>
+            ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={page === "review" ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
             <FieldGroup label="VAT Rate (%)" htmlFor="vatRate">
               <TextInput
                 id="vatRate"
@@ -282,7 +307,7 @@ export function CreateEstimateButton({
             </div>
           </div>
 
-          <FieldGroup label="Notes" htmlFor="notes">
+          <FieldGroup label="Notes" htmlFor="notes" className={page === "review" ? "" : "hidden"}>
             <div className="relative">
               <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
               <TextArea id="notes" name="notes" rows={3} className="pl-9" placeholder="Terms, validity notes, etc." />
@@ -296,17 +321,17 @@ export function CreateEstimateButton({
           <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => { if (page === "review") setPage("items"); else if (page === "items") setPage("details"); else { setOpen(false); reset(); } }}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
-              Cancel
+              {page === "details" ? "Cancel" : "Back"}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
             >
-              {submitting ? "Creating..." : "Create Estimate"}
+              {submitting ? "Creating..." : page === "review" ? "Create Estimate" : "Next"}
             </button>
           </div>
         </form>
