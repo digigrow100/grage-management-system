@@ -135,6 +135,7 @@ export function AddCustomerButton({
   const [jobId, setJobId] = useState("");
 
   // Step: customer
+  const [customerPage, setCustomerPage] = useState<"contact" | "address">("contact");
   const [customerType, setCustomerType] = useState<CustomerType>("individual");
   const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
   const [customerDraft, setCustomerDraft] = useState<Record<string, string>>({});
@@ -144,7 +145,7 @@ export function AddCustomerButton({
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
-  const [bookingPage, setBookingPage] = useState<"main" | "address" | "service">("main");
+  const [bookingPage, setBookingPage] = useState<"main" | "extras" | "address" | "service">("main");
   const [estPrice, setEstPrice] = useState("");
   const [serviceValues, setServiceValues] = useState<ServiceFieldValues>({});
   const [storageValues, setStorageValues] = useState<StorageFormValues>(EMPTY_STORAGE_VALUES);
@@ -174,6 +175,7 @@ export function AddCustomerButton({
 
   function resetAll() {
     setStep("customer");
+    setCustomerPage("contact");
     setCustomerId("");
     setCustomerName("");
     setVehicleId("");
@@ -218,6 +220,10 @@ export function AddCustomerButton({
   // ---- Step 1: customer ----
   async function handleCustomerSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (customerPage === "contact") {
+      setCustomerPage("address");
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -302,7 +308,11 @@ export function AddCustomerButton({
   // ---- Step 3: booking ----
   async function handleBookingSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (bookingPage === "main" && locationType !== "garage") {
+    if (bookingPage === "main") {
+      setBookingPage("extras");
+      return;
+    }
+    if (bookingPage === "extras" && locationType !== "garage") {
       setBookingPage("address");
       return;
     }
@@ -545,11 +555,11 @@ export function AddCustomerButton({
         title={STEPS[currentIndex]?.label ?? "Add Customer"}
         subtitle={
           step === "customer"
-            ? "Create a new customer record"
+            ? customerPage === "contact" ? "Enter contact details" : "Enter the customer address"
             : step === "vehicle"
               ? `Add a vehicle for ${customerName || "this customer"}`
               : step === "booking"
-                ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : "Schedule a booking for this vehicle"
+                ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : bookingPage === "extras" ? "Add booking details" : "Schedule a booking for this vehicle"
                 : step === "items"
                   ? "Add labour and parts to the job"
                   : "Review and create the invoice"
@@ -587,7 +597,7 @@ export function AddCustomerButton({
         </div>
 
         {step === "customer" ? (
-          <form className="space-y-6" onSubmit={handleCustomerSubmit}>
+          <form className="customer-form space-y-6" data-customer-page={customerPage} onSubmit={handleCustomerSubmit}>
             <FieldSection title="Customer type">
               <div className="flex gap-2">
                 <button
@@ -650,11 +660,13 @@ export function AddCustomerButton({
               </div>
             </FieldSection>
 
-            <FieldSection title="Address">
-              <AddressAutocomplete value={address} onChange={setAddress} />
-            </FieldSection>
+            {customerPage === "address" ? (
+              <FieldSection title="Address" className="customer-address-page">
+                <AddressAutocomplete value={address} onChange={setAddress} />
+              </FieldSection>
+            ) : null}
 
-            <FieldSection title="Communication preferences">
+            <FieldSection title="Communication preferences" className="customer-preferences">
               <div className="space-y-2 text-sm text-slate-700">
                 <label className="flex items-center gap-2">
                   <input type="checkbox" name="emailOptIn" defaultChecked={customerDraft.emailOptIn === undefined || customerDraft.emailOptIn === "on"} className="rounded border-slate-300" />
@@ -663,22 +675,22 @@ export function AddCustomerButton({
               </div>
             </FieldSection>
 
-            {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+            {error ? <p className="customer-error rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
-            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
+            <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={() => customerPage === "address" ? setCustomerPage("contact") : handleClose()}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
-                Cancel
+                {customerPage === "address" ? "Back" : "Cancel"}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
               >
-                {submitting ? "Adding..." : "Add Customer & Continue"}
+                {submitting ? "Adding..." : customerPage === "contact" ? "Next" : "Add Customer & Continue"}
               </button>
             </div>
           </form>
@@ -794,7 +806,7 @@ export function AddCustomerButton({
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice">
+            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice" className="booking-extras">
               <TextInput
                 id="estPrice"
                 name="estPrice"
@@ -808,7 +820,7 @@ export function AddCustomerButton({
               />
             </FieldGroup>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="booking-extras grid grid-cols-2 gap-2.5">
               <FieldGroup label="Priority" htmlFor="priority">
                 <Select id="priority" name="priority" icon={Flag} defaultValue={bookingDraft.priority ?? "medium"}>
                   {JOB_PRIORITIES.map((p) => (
@@ -830,11 +842,11 @@ export function AddCustomerButton({
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Bay" htmlFor="bay">
+            <FieldGroup label="Bay" htmlFor="bay" className="booking-extras">
               <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" defaultValue={bookingDraft.bay ?? ""} />
             </FieldGroup>
 
-            <FieldSection title="Where will this job take place?">
+            <FieldSection title="Where will this job take place?" className="booking-extras">
               <div className="flex gap-2">
                 {(
                   [
@@ -865,7 +877,7 @@ export function AddCustomerButton({
               </div>
             ) : null}
 
-            <FieldGroup label="Notes" htmlFor="notes">
+            <FieldGroup label="Notes" htmlFor="notes" className="booking-extras">
               <div className="relative">
                 <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
                 <TextArea id="notes" name="notes" rows={2} className="pl-9" placeholder="Any additional details..." defaultValue={bookingDraft.notes ?? ""} />
@@ -876,8 +888,9 @@ export function AddCustomerButton({
 
             <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:py-4 sm:[&>button]:flex-none">
               <button type="button" onClick={(event) => {
-                if (bookingPage === "service") { setBookingPage(locationType === "garage" ? "main" : "address"); return; }
-                if (bookingPage === "address") { setBookingPage("main"); return; }
+                if (bookingPage === "service") { setBookingPage(locationType === "garage" ? "extras" : "address"); return; }
+                if (bookingPage === "address") { setBookingPage("extras"); return; }
+                if (bookingPage === "extras") { setBookingPage("main"); return; }
                 const form = event.currentTarget.form;
                 if (form) setBookingDraft(Object.fromEntries(new FormData(form).entries()) as Record<string, string>);
                 setError(null);
@@ -902,7 +915,7 @@ export function AddCustomerButton({
                 disabled={submitting}
                 className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
               >
-                {submitting ? "Booking..." : (bookingPage === "main" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
+                {submitting ? "Booking..." : bookingPage === "main" || (bookingPage === "extras" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
               </button>
             </div>
           </form>

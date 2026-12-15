@@ -80,6 +80,10 @@ body {
   margin-block-end: 0.625rem !important;
 }
 
+.customer-form[data-customer-page="contact"] > .customer-preferences,
+.customer-form[data-customer-page="address"] > :not(.customer-address-page):not(.customer-preferences):not(.wizard-footer):not(.customer-error),
+.booking-form[data-booking-page="main"] > .booking-extras,
+.booking-form[data-booking-page="extras"] > :not(.booking-extras):not(.wizard-footer):not(.booking-error),
 .booking-form[data-booking-page="address"] > :not(.booking-address-page):not(.wizard-footer):not(.booking-error),
 .booking-form[data-booking-page="service"] > :not(.service-fields):not(.wizard-footer):not(.booking-error) {
   display: none;

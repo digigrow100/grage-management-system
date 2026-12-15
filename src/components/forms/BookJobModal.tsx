@@ -119,7 +119,7 @@ export function BookJobButton({
 
   // Step: booking
   const [jobType, setJobType] = useState<JobType | "">("");
-  const [bookingPage, setBookingPage] = useState<"main" | "address" | "service">("main");
+  const [bookingPage, setBookingPage] = useState<"main" | "extras" | "address" | "service">("main");
   const [estPrice, setEstPrice] = useState("");
   const [serviceValues, setServiceValues] = useState<ServiceFieldValues>({});
   const [storageValues, setStorageValues] = useState<StorageFormValues>(EMPTY_STORAGE_VALUES);
@@ -206,7 +206,11 @@ export function BookJobButton({
   async function handleBookingSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (bookingPage === "main" && locationType !== "garage") {
+    if (bookingPage === "main") {
+      setBookingPage("extras");
+      return;
+    }
+    if (bookingPage === "extras" && locationType !== "garage") {
       setBookingPage("address");
       return;
     }
@@ -431,7 +435,7 @@ export function BookJobButton({
         title={STEPS[currentIndex]?.label ?? "Book a Job"}
         subtitle={
           step === "booking"
-            ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : "Schedule a new booking"
+            ? bookingPage === "address" ? "Enter the off-site address" : bookingPage === "service" ? "Enter job-specific details" : bookingPage === "extras" ? "Add booking details" : "Schedule a new booking"
             : step === "items"
               ? "Add labour and parts to the job"
               : "Review and create the invoice"
@@ -557,7 +561,7 @@ export function BookJobButton({
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice">
+            <FieldGroup label="Booking price (£) — added to invoice" htmlFor="estPrice" className="booking-extras">
               <TextInput
                 id="estPrice"
                 name="estPrice"
@@ -571,7 +575,7 @@ export function BookJobButton({
               />
             </FieldGroup>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="booking-extras grid grid-cols-2 gap-2.5">
               <FieldGroup label="Priority" htmlFor="priority">
                 <Select id="priority" name="priority" icon={Flag} defaultValue={bookingDraft.priority ?? "medium"}>
                   {JOB_PRIORITIES.map((p) => (
@@ -594,11 +598,11 @@ export function BookJobButton({
               </FieldGroup>
             </div>
 
-            <FieldGroup label="Bay" htmlFor="bay">
+            <FieldGroup label="Bay" htmlFor="bay" className="booking-extras">
               <TextInput id="bay" name="bay" icon={DoorOpen} placeholder="e.g. Bay 2" defaultValue={bookingDraft.bay ?? ""} />
             </FieldGroup>
 
-            <FieldSection title="Where will this job take place?">
+            <FieldSection title="Where will this job take place?" className="booking-extras">
               <div className="flex gap-2">
                 {(
                   [
@@ -629,7 +633,7 @@ export function BookJobButton({
               </div>
             ) : null}
 
-            <FieldGroup label="Notes" htmlFor="notes">
+            <FieldGroup label="Notes" htmlFor="notes" className="booking-extras">
               <div className="relative">
                 <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
                 <TextArea
@@ -653,8 +657,9 @@ export function BookJobButton({
               <button
                 type="button"
                 onClick={() => {
-                  if (bookingPage === "service") setBookingPage(locationType === "garage" ? "main" : "address");
-                  else if (bookingPage === "address") setBookingPage("main");
+                  if (bookingPage === "service") setBookingPage(locationType === "garage" ? "extras" : "address");
+                  else if (bookingPage === "address") setBookingPage("extras");
+                  else if (bookingPage === "extras") setBookingPage("main");
                   else handleClose();
                 }}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
@@ -666,7 +671,7 @@ export function BookJobButton({
                 disabled={submitting}
                 className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
               >
-                {submitting ? "Booking..." : (bookingPage === "main" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
+                {submitting ? "Booking..." : bookingPage === "main" || (bookingPage === "extras" && (locationType !== "garage" || hasServiceFields)) || (bookingPage === "address" && hasServiceFields) ? "Next" : "Book Job & Continue"}
               </button>
             </div>
           </form>
