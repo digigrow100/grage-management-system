@@ -89,6 +89,12 @@ body {
   display: none;
 }
 
+.invoice-form[data-invoice-page="details"] > :not(.invoice-details):not(.wizard-footer):not(.invoice-error),
+.invoice-form[data-invoice-page="items"] > :not(.invoice-items):not(.wizard-footer):not(.invoice-error),
+.invoice-form[data-invoice-page="review"] > :not(.invoice-review):not(.wizard-footer):not(.invoice-error) {
+  display: none;
+}
+
 @keyframes modal-fade {
   from {
     opacity: 0;

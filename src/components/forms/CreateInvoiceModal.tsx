@@ -70,6 +70,9 @@ export function CreateInvoiceButton({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [page, setPage] = useState<"details" | "items" | "review">("details");
+  const [activeLineIndex, setActiveLineIndex] = useState(0);
+  const [jobPage, setJobPage] = useState(0);
 
   const customerVehicles = useMemo(
     () => (customerId ? vehicles.filter((v) => v.customerId === customerId) : []),
@@ -98,11 +101,15 @@ export function CreateInvoiceButton({
   }
 
   function addLineItem() {
-    setLineItems((items) => [...items, newLineItem()]);
+    setLineItems((items) => {
+      setActiveLineIndex(items.length);
+      return [...items, newLineItem()];
+    });
   }
 
   function removeLineItem(id: string) {
     setLineItems((items) => (items.length > 1 ? items.filter((li) => li.id !== id) : items));
+    setActiveLineIndex((index) => Math.max(0, index - 1));
   }
 
   function toggleJob(job: JobCard) {
@@ -137,12 +144,30 @@ export function CreateInvoiceButton({
     setVatRate(defaultVatRate);
     setLineItems([newLineItem()]);
     setSelectedJobIds(new Set());
+    setPage("details");
+    setActiveLineIndex(0);
+    setJobPage(0);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+    if (page === "details") {
+      setPage("items");
+      return;
+    }
+    const invalidLineIndex = lineItems.findIndex((line) => !line.description.trim() || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0);
+    if (invalidLineIndex >= 0) {
+      setActiveLineIndex(invalidLineIndex);
+      setPage("items");
+      setError("Add a description, positive quantity and valid price for each item.");
+      return;
+    }
+    if (page === "items") {
+      setPage("review");
+      return;
+    }
+    setSubmitting(true);
 
     const formData = new FormData(e.currentTarget);
     const result = await addInvoice({
@@ -189,18 +214,14 @@ export function CreateInvoiceButton({
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => { setOpen(false); reset(); }}
         title={isEstimate ? "Create Estimate" : "Create Invoice"}
-        subtitle={
-          isEstimate
-            ? "Quote a customer before the work is confirmed"
-            : "Raise a new invoice for a customer, optionally batching completed jobs"
-        }
+        subtitle={page === "details" ? "Customer and dates" : page === "items" ? "Add invoice items" : "Review totals and notes"}
         icon={isEstimate ? ClipboardList : Receipt}
         maxWidth="max-w-2xl"
       >
-        <form className="space-y-5" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form className="invoice-form space-y-5" data-invoice-page={page} onSubmit={handleSubmit}>
+          <div className="invoice-details grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Customer" htmlFor="customer" required>
               <Select
                 id="customer"
@@ -212,6 +233,8 @@ export function CreateInvoiceButton({
                   setCustomerId(e.target.value);
                   setSelectedJobIds(new Set());
                   setLineItems([newLineItem()]);
+                  setActiveLineIndex(0);
+                  setJobPage(0);
                 }}
               >
                 <option value="" disabled>
@@ -246,7 +269,7 @@ export function CreateInvoiceButton({
             </FieldGroup>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="invoice-details grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Invoice Date" htmlFor="invoiceDate" required>
               <TextInput id="invoiceDate" name="invoiceDate" type="date" icon={Calendar} value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} required />
             </FieldGroup>
@@ -257,12 +280,12 @@ export function CreateInvoiceButton({
           </div>
 
           {!isEstimate && customerId && invoiceableJobs.length > 0 ? (
-            <div>
+            <div className="invoice-details">
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Completed jobs to invoice
               </label>
               <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
-                {invoiceableJobs.map((job) => {
+                {invoiceableJobs.slice(jobPage * 3, jobPage * 3 + 3).map((job) => {
                   const selected = selectedJobIds.has(job.id);
                   return (
                     <button
@@ -290,10 +313,17 @@ export function CreateInvoiceButton({
                   );
                 })}
               </div>
+              {invoiceableJobs.length > 3 ? (
+                <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                  <button type="button" disabled={jobPage === 0} onClick={() => setJobPage((current) => current - 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Previous jobs</button>
+                  <span>{jobPage + 1} / {Math.ceil(invoiceableJobs.length / 3)}</span>
+                  <button type="button" disabled={(jobPage + 1) * 3 >= invoiceableJobs.length} onClick={() => setJobPage((current) => current + 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Next jobs</button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          <div>
+          {page === "items" ? <div className="invoice-items">
             <div className="mb-2.5 flex items-center justify-between">
               <label className="text-sm font-medium text-slate-700">Line Items</label>
               <button
@@ -305,7 +335,7 @@ export function CreateInvoiceButton({
               </button>
             </div>
             <div className="space-y-2.5">
-              {lineItems.map((li) => (
+              {lineItems.slice(activeLineIndex, activeLineIndex + 1).map((li) => (
                 <div
                   key={li.id}
                   className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
@@ -358,9 +388,16 @@ export function CreateInvoiceButton({
                 </div>
               ))}
             </div>
-          </div>
+            {lineItems.length > 1 ? (
+              <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <button type="button" disabled={activeLineIndex === 0} onClick={() => setActiveLineIndex((index) => index - 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Previous item</button>
+                <span>Item {activeLineIndex + 1} of {lineItems.length}</span>
+                <button type="button" disabled={activeLineIndex >= lineItems.length - 1} onClick={() => setActiveLineIndex((index) => index + 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Next item</button>
+              </div>
+            ) : null}
+          </div> : null}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="invoice-review grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="VAT Rate (%)" htmlFor="vatRate">
               <TextInput
                 id="vatRate"
@@ -390,7 +427,7 @@ export function CreateInvoiceButton({
             </div>
           </div>
 
-          <FieldGroup label="Notes" htmlFor="notes">
+          <FieldGroup label="Notes" htmlFor="notes" className="invoice-review">
             <div className="relative">
               <FileText size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" />
               <TextArea
@@ -404,18 +441,18 @@ export function CreateInvoiceButton({
           </FieldGroup>
 
           {error ? (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p className="invoice-error rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           ) : null}
 
-          <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
+          <div className="wizard-footer fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:py-4 sm:[&>button]:flex-none">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => { if (page === "review") setPage("items"); else if (page === "items") setPage("details"); else { setOpen(false); reset(); } }}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
-              Cancel
+              {page === "details" ? "Cancel" : "Back"}
             </button>
             <button
               type="submit"
@@ -424,6 +461,8 @@ export function CreateInvoiceButton({
             >
               {submitting
                 ? "Creating..."
+                : page !== "review"
+                  ? "Next"
                 : isEstimate
                   ? "Create Estimate"
                   : "Create Invoice"}
