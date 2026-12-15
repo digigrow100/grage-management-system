@@ -21,7 +21,7 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string }
           <Menu size={18} />
         </button>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">
+          <h1 className="break-words text-sm font-semibold leading-4 text-slate-900 sm:truncate sm:text-lg sm:leading-normal">
             {title}
           </h1>
           {subtitle ? (

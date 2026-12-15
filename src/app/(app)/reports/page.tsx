@@ -360,10 +360,10 @@ export default async function ReportsPage({
             <CardHeader title="Monthly revenue" subtitle="Last 6 months, paid invoices" />
             <CardBody>
               {hasRevenue ? (
-                <div className="flex h-48 items-end gap-4">
+                <div className="flex h-40 items-end gap-1 sm:h-48 sm:gap-4">
                   {monthlyRevenue.map((m) => (
-                    <div key={m.month} className="flex flex-1 flex-col items-center gap-2">
-                      <span className="text-xs font-medium text-slate-500">
+                    <div key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                      <span title={formatCurrency(m.value)} className="w-full truncate text-center text-[10px] font-medium text-slate-500 sm:text-xs">
                         {formatCurrency(m.value)}
                       </span>
                       <div

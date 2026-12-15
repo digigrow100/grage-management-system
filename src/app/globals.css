@@ -127,8 +127,9 @@ body {
 
   .form-modal-body form > :last-child:has(> button[type="submit"]) > button {
     flex: 0 0 auto;
-    min-height: 38px;
-    padding: 7px 12px;
+    min-width: 72px;
+    min-height: 40px;
+    padding: 8px 12px;
     font-size: 13px;
     line-height: 18px;
   }
