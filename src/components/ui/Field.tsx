@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const controlBase =
-  "w-full rounded-lg border border-slate-200 bg-white text-base text-slate-900 placeholder:text-slate-400 shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/10 sm:text-sm";
+  "w-full rounded-lg border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/10";
 
 const FieldContext = createContext<{ label: string; htmlFor: string } | null>(null);
 

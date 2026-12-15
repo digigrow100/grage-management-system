@@ -29,7 +29,7 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+    <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
       <div>
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         {subtitle ? (
@@ -48,5 +48,5 @@ export function CardBody({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={cn("px-5 py-4", className)}>{children}</div>;
+  return <div className={cn("px-3 py-3 sm:px-5 sm:py-4", className)}>{children}</div>;
 }

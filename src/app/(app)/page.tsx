@@ -91,17 +91,17 @@ export default async function DashboardPage() {
         title="Dashboard"
         subtitle="Overview of today's workshop activity"
       />
-      <main className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <main className="flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
           <AddCustomerButton
             employees={employees}
             parts={parts}
             vehicles={vehicles}
             defaultVatRate={garage.defaultVatRate}
-            triggerClassName="group flex items-center gap-4 rounded-2xl border border-white/10 bg-gradient-to-br from-accent-600 to-accent-700 px-5 py-4 text-left text-white shadow-lg shadow-accent-600/25 transition-transform hover:-translate-y-0.5 hover:shadow-xl"
+            triggerClassName="group flex items-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-accent-600 to-accent-700 px-3 py-2.5 text-left text-white shadow-md shadow-accent-600/25 transition-transform hover:-translate-y-0.5 hover:shadow-xl sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-4"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
-              <UserPlus size={20} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 sm:h-11 sm:w-11 sm:rounded-xl">
+              <UserPlus size={18} />
             </span>
             <span className="flex-1">
               <span className="block text-sm font-semibold">Add Customer</span>
@@ -118,10 +118,10 @@ export default async function DashboardPage() {
             parts={parts}
             vehicles={vehicles}
             defaultVatRate={garage.defaultVatRate}
-            triggerClassName="group flex items-center gap-4 rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-600 to-violet-700 px-5 py-4 text-left text-white shadow-lg shadow-violet-600/25 transition-transform hover:-translate-y-0.5 hover:shadow-xl"
+            triggerClassName="group flex items-center gap-3 rounded-xl border border-violet-100 bg-gradient-to-br from-violet-600 to-violet-700 px-3 py-2.5 text-left text-white shadow-md shadow-violet-600/25 transition-transform hover:-translate-y-0.5 hover:shadow-xl sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-4"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
-              <CalendarClock size={20} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 sm:h-11 sm:w-11 sm:rounded-xl">
+              <CalendarClock size={18} />
             </span>
             <span className="flex-1">
               <span className="block text-sm font-semibold">Add New Booking</span>
@@ -133,7 +133,7 @@ export default async function DashboardPage() {
           </BookJobButton>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
           <StatCard
             label="Today's bookings"
             value={String(todaysBookings.length)}

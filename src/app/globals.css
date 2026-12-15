@@ -35,7 +35,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 /* Keep text field names available after a value replaces the placeholder. */
@@ -94,19 +94,128 @@ body {
 
 /* Keep focused iPhone controls large enough to avoid automatic page zoom. */
 @supports (-webkit-touch-callout: none) {
-  .inventory-form input:focus,
-  .inventory-form select:focus {
+  .field-group input:focus,
+  .field-group select:focus,
+  .field-group textarea:focus {
     font-size: 16px;
   }
 }
 
 @media (max-width: 639px) {
+  .app-content > main {
+    min-width: 0;
+    padding: 12px;
+    font-size: 14px;
+    scrollbar-width: none;
+  }
+
+  .app-content > main::-webkit-scrollbar {
+    display: none;
+  }
+
   .form-modal-body form > .fixed.bottom-0 {
     position: sticky;
     inset-inline: auto;
     bottom: -0.75rem;
     margin-inline: -1rem;
     margin-bottom: -0.75rem;
+  }
+
+  .form-modal-body form > :last-child:has(> button[type="submit"]) {
+    gap: 8px;
+  }
+
+  .form-modal-body form > :last-child:has(> button[type="submit"]) > button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .form-modal-body .wizard-footer {
+    justify-content: space-between;
+  }
+
+  .form-modal-body button:not([aria-label]) {
+    font-size: 13px;
+  }
+
+  .app-content main table[data-mobile-cards] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .app-content main table[data-mobile-cards] thead {
+    display: none;
+  }
+
+  .app-content main table[data-mobile-cards] tbody {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .app-content main table[data-mobile-cards] tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td::before {
+    content: attr(data-mobile-label);
+    display: block;
+    margin-bottom: 2px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 14px;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td:first-child,
+  .app-content main table[data-mobile-cards] tbody td[colspan],
+  .app-content main table[data-mobile-cards] tbody td[data-mobile-label="Actions"] {
+    grid-column: 1 / -1;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td:first-child {
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td:first-child::before,
+  .app-content main table[data-mobile-cards] tbody td[colspan]::before,
+  .app-content main table[data-mobile-cards] tbody td[data-mobile-label="Actions"]::before {
+    display: none;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td[data-mobile-label="Actions"] {
+    padding-top: 6px;
+    border-top: 1px solid #f1f5f9;
+    text-align: right;
+  }
+
+  .app-content main table[data-mobile-cards] tbody td[colspan] {
+    padding-block: 10px;
+    text-align: center;
   }
 }
 

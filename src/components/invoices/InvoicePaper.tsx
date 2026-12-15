@@ -136,7 +136,7 @@ export const InvoicePaper = forwardRef<HTMLDivElement, InvoicePaperProps>(
           </div>
         </div>
 
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 28 }}>
+        <table data-no-mobile-cards style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 28 }}>
           <thead>
             <tr style={{ borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
               <th style={{ padding: "0 0 8px", fontSize: 11, color: "#94a3b8", fontWeight: 600 }}>

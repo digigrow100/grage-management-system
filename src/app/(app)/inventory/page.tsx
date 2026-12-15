@@ -47,13 +47,13 @@ export default async function InventoryPage({
       />
       <main className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="scrollbar-hide flex w-full gap-1.5 overflow-x-auto sm:w-auto sm:flex-wrap">
             {TYPE_TABS.map((t) => (
               <Link
                 key={t.value}
                 href={t.value === "all" ? "/inventory" : `/inventory?type=${t.value}`}
                 className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                  "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                   activeType === t.value
                     ? "bg-accent-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -63,18 +63,18 @@ export default async function InventoryPage({
               </Link>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Link
               href="/suppliers"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 sm:py-2 sm:text-sm"
             >
               Suppliers
             </Link>
             <Link
               href="/purchase-orders"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 sm:py-2 sm:text-sm"
             >
-              Purchase Orders
+              <span className="sm:hidden">Orders</span><span className="hidden sm:inline">Purchase Orders</span>
             </Link>
             <AddPartButton suppliers={suppliers} />
           </div>

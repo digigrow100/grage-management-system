@@ -34,7 +34,7 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string }
         <button className="hidden rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-accent-500/40 hover:bg-accent-50 hover:text-accent-600 sm:block">
           <Bell size={16} />
         </button>
-        <GarageSwitcher />
+        <div className="hidden sm:block"><GarageSwitcher /></div>
         <UserMenu />
       </div>
     </header>

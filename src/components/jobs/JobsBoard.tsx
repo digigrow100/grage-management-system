@@ -79,9 +79,9 @@ export function JobsBoard({
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_1fr_auto_auto]">
-          <div className="sm:col-span-1">
+      <Card className="p-3 sm:p-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[2fr_1fr_1fr_auto_auto] sm:gap-3">
+          <div className="col-span-2 sm:col-span-1">
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
               Search
             </label>
@@ -99,7 +99,7 @@ export function JobsBoard({
               />
             </div>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
               From Date
             </label>
@@ -107,10 +107,10 @@ export function JobsBoard({
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10"
+              className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10 sm:px-3 sm:py-2 sm:text-sm"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
               To Date
             </label>
@@ -118,7 +118,7 @@ export function JobsBoard({
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10"
+              className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10 sm:px-3 sm:py-2 sm:text-sm"
             />
           </div>
           <div className="flex items-end">

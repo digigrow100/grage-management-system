@@ -23,14 +23,14 @@ export function StatCard({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/50">
+    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-200/50 sm:p-5">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <span className={cn("rounded-lg p-2", toneClasses[tone])}>
-          <Icon size={18} />
+        <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
+        <span className={cn("rounded-lg p-1.5 sm:p-2", toneClasses[tone])}>
+          <Icon size={16} />
         </span>
       </div>
-      <p className="mt-3 text-2xl font-semibold text-slate-900">{value}</p>
+      <p className="mt-2 text-lg font-semibold text-slate-900 sm:mt-3 sm:text-2xl">{value}</p>
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );

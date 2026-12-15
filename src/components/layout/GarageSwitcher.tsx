@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FieldGroup, TextInput } from "@/components/ui/Field";
 import { useGarage } from "./GarageContext";
 
-export function GarageSwitcher() {
+export function GarageSwitcher({ showNameOnMobile = false }: { showNameOnMobile?: boolean }) {
   const { garages, currentGarageId } = useGarage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -32,15 +32,15 @@ export function GarageSwitcher() {
   if (!current) return null;
 
   return (
-    <div className="relative">
+    <div className={showNameOnMobile ? "relative w-full" : "relative"}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={switching}
-        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60"
+        className={`flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 ${showNameOnMobile ? "w-full justify-between" : ""}`}
       >
         <Building2 size={15} className="text-slate-400" />
-        <span className="hidden max-w-[10rem] truncate sm:inline">{current.name}</span>
+        <span className={`${showNameOnMobile ? "" : "hidden sm:inline"} max-w-[10rem] truncate`}>{current.name}</span>
         <ChevronDown size={14} className="text-slate-400" />
       </button>
 

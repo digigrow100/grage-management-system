@@ -6,6 +6,7 @@ import { UserProvider } from "@/components/layout/UserContext";
 import { GarageProvider } from "@/components/layout/GarageContext";
 import { CreateFirstGarage } from "@/components/layout/CreateFirstGarage";
 import { ReminderPopups } from "@/components/reminders/ReminderPopups";
+import { MobileTableCards } from "@/components/layout/MobileTableCards";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentGarageId, getUserGarages } from "@/lib/supabase/garage";
 import { getBookings, getCustomers, getInvoices, getVehicles } from "@/lib/supabase/queries";
@@ -40,7 +41,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <NavDrawerProvider>
           <Sidebar />
           <MobileNavDrawer />
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+          <div className="app-content flex min-w-0 flex-1 flex-col">{children}</div>
+          <MobileTableCards />
           <ReminderPopups
             bookings={bookings}
             invoices={invoices}

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { InstallAppButton } from "./InstallAppButton";
+import { GarageSwitcher } from "./GarageSwitcher";
 import { cn } from "@/lib/cn";
 import { groupedNavItems } from "@/lib/nav-items";
 import { useNavDrawer } from "./NavDrawerContext";
@@ -82,11 +83,12 @@ export function MobileNavDrawer() {
             </div>
           ))}
         </nav>
+        <div className="border-t border-white/10 px-5 py-3">
+          <p className="mb-2 text-xs font-medium text-slate-400">Current garage</p>
+          <GarageSwitcher showNameOnMobile />
+        </div>
         <div className="border-t border-white/10 px-5 py-4">
           <InstallAppButton />
-          <p className="text-xs text-slate-500">
-            Frontend MVP &middot; Supabase not yet connected
-          </p>
         </div>
       </div>
     </div>,

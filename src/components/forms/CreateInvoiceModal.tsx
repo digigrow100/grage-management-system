@@ -205,8 +205,8 @@ export function CreateInvoiceButton({
         onClick={() => { setInvoiceDate(todayInGarageTimezone()); setOpen(true); }}
         className={
           isEstimate
-            ? "flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
-            : "flex items-center gap-2 rounded-lg bg-accent-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700"
+            ? "flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm"
+            : "flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm"
         }
       >
         <Plus size={15} /> {isEstimate ? "New estimate" : "New invoice"}
