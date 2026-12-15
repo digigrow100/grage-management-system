@@ -141,7 +141,9 @@ body {
   .form-modal-body button:not([aria-label]) {
     font-size: 13px;
   }
+}
 
+@media (max-width: 1023px) {
   .app-content main table[data-mobile-cards] {
     display: block;
     width: 100%;

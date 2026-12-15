@@ -88,7 +88,7 @@ function TeamPanel({ data }: { data: TeamManagementData }) {
               <UserPlus size={18} className="text-slate-600" />
               <p className="font-medium text-slate-900">Add user</p>
             </div>
-            <div className="grid gap-3 md:grid-cols-[1fr_220px_auto]">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
               <input
                 type="email"
                 value={email}
