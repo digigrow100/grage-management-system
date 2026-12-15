@@ -65,6 +65,7 @@ export default async function InvoiceDetailPage({
           <LinkedJobsList jobs={linkedJobs} />
           <CreditNotesList creditNotes={creditNotes} invoiceId={invoice.id} />
         </div>
+        <div className="h-16 sm:hidden" aria-hidden="true" />
       </main>
     </>
   );
