@@ -53,6 +53,13 @@ export function InvoiceView({
   const [convertError, setConvertError] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const emailUnavailableReason = !canManage
+    ? "Invoice email requires invoice management access."
+    : !emailSendingEnabled
+      ? "Invoice email is not configured for this garage."
+      : !customer?.email
+        ? "Add an email address to this customer before sending."
+        : null;
 
   async function handleStatusChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const next = e.target.value as Exclude<InvoiceStatus, "estimate" | "paid">;
@@ -264,7 +271,7 @@ export function InvoiceView({
       ) : null}
 
       {sendMessage ? (
-        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${sendFailed ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+        <p role="status" className={`hidden rounded-lg px-3 py-2 text-sm sm:block ${sendFailed ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
           {sendMessage}
         </p>
       ) : null}
@@ -293,29 +300,36 @@ export function InvoiceView({
         <InvoicePaper ref={paperRef} invoice={invoice} customer={customer} vehicle={vehicle} totals={totals} garage={garage} />
       </div>
 
-      <div className="fixed inset-x-3 bottom-3 z-30 flex gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-lg sm:hidden">
-        {canManage && emailSendingEnabled && invoice.status !== "estimate" ? (
+      <div className="fixed inset-x-3 bottom-3 z-30 space-y-2 rounded-xl border border-slate-200 bg-white p-2 shadow-lg sm:hidden">
+        {invoice.status !== "estimate" && (sendMessage || emailUnavailableReason) ? (
+          <p id="mobile-invoice-email-status" role="status" className={`px-1 text-xs ${sendFailed || emailUnavailableReason ? "text-rose-700" : "text-emerald-700"}`}>
+            {sendMessage ?? emailUnavailableReason}
+          </p>
+        ) : null}
+        <div className="flex gap-2">
+          {invoice.status !== "estimate" ? (
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={sending || !!emailUnavailableReason}
+              aria-label="Send invoice to customer by email"
+              aria-describedby={emailUnavailableReason ? "mobile-invoice-email-status" : undefined}
+              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-600 px-2 py-2 text-[13px] font-medium whitespace-nowrap text-white disabled:opacity-60"
+            >
+              {sending ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Send size={15} className="shrink-0" />}
+              {sending ? "Sending..." : "Send Email"}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={handleSend}
-            disabled={sending || !customer?.email}
-            title={!customer?.email ? "Add a customer email address before sending" : undefined}
-            aria-label="Send invoice to customer by email"
-            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-600 px-2 py-2 text-[13px] font-medium whitespace-nowrap text-white disabled:opacity-60"
+            onClick={handleDownload}
+            disabled={downloading}
+            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[13px] font-medium text-slate-700 disabled:opacity-60"
           >
-            {sending ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Send size={15} className="shrink-0" />}
-            {sending ? "Sending..." : "Send Email"}
+            {downloading ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Download size={15} className="shrink-0" />}
+            {downloading ? "Preparing..." : "Download PDF"}
           </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={downloading}
-          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[13px] font-medium text-slate-700 disabled:opacity-60"
-        >
-          {downloading ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Download size={15} className="shrink-0" />}
-          {downloading ? "Preparing..." : "Download PDF"}
-        </button>
+        </div>
       </div>
     </>
   );

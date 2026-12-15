@@ -12,6 +12,7 @@ import {
   getVehicles,
 } from "@/lib/supabase/queries";
 import { hasPermission } from "@/lib/permissions";
+import { getCurrentGarageId } from "@/lib/supabase/garage";
 import { invoiceTotals } from "@/lib/totals";
 import { InvoiceView } from "@/components/invoices/InvoiceView";
 import { CreditNotesList } from "@/components/invoices/CreditNotesList";
@@ -32,7 +33,7 @@ export default async function InvoiceDetailPage({
       ? await getInvoicePaymentTotal(invoice.id)
       : 0,
   }));
-  const [customer, vehicle, customers, vehicles, garage, creditNotes, allJobs, payment] = await Promise.all([
+  const [customer, vehicle, customers, vehicles, garage, creditNotes, allJobs, payment, currentGarageId] = await Promise.all([
     getCustomer(invoice.customerId),
     invoice.vehicleId ? getVehicle(invoice.vehicleId) : Promise.resolve(undefined),
     getCustomers(),
@@ -41,6 +42,7 @@ export default async function InvoiceDetailPage({
     getCreditNotesForInvoice(invoice.id),
     invoice.jobIds.length > 0 ? getJobCards() : Promise.resolve([]),
     paymentDetails,
+    getCurrentGarageId(),
   ]);
   const totals = invoiceTotals(invoice);
   const linkedJobs = allJobs.filter((j) => invoice.jobIds.includes(j.id));
@@ -58,14 +60,14 @@ export default async function InvoiceDetailPage({
           vehicles={vehicles}
           garage={garage}
           canManage={payment.canManage}
-          emailSendingEnabled={garage?.id === process.env.INVOICE_EMAIL_GARAGE_ID}
+          emailSendingEnabled={currentGarageId === process.env.INVOICE_EMAIL_GARAGE_ID}
           balance={Math.round(Math.max(0, totals.total - payment.paid) * 100) / 100}
         />
         <div className="mx-auto max-w-3xl space-y-4">
           <LinkedJobsList jobs={linkedJobs} />
           <CreditNotesList creditNotes={creditNotes} invoiceId={invoice.id} />
         </div>
-        <div className="h-16 sm:hidden" aria-hidden="true" />
+        <div className="h-24 sm:hidden" aria-hidden="true" />
       </main>
     </>
   );
