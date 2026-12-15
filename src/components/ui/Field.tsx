@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const controlBase =
-  "w-full rounded-lg border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10";
+  "min-h-11 w-full rounded-lg border border-slate-200 bg-white text-base text-slate-900 placeholder:text-slate-400 shadow-sm transition-all focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/10 sm:text-sm";
 
 export function FieldGroup({
   label,
@@ -22,7 +22,7 @@ export function FieldGroup({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <div className="flex items-baseline justify-between">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
           {label}
           {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
@@ -44,8 +44,8 @@ export function FieldSection({
   className?: string;
 }) {
   return (
-    <div className={cn("space-y-4", className)}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+    <div className={cn("space-y-4 border-b border-slate-100 pb-5 last:border-0 last:pb-0", className)}>
+      <p className="text-xs font-semibold uppercase tracking-wider text-accent-700">
         {title}
       </p>
       <div className="space-y-4">{children}</div>

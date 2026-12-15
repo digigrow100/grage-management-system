@@ -629,7 +629,7 @@ export function BookJobButton({
               </p>
             ) : null}
 
-            <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
+            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
               <button
                 type="button"
                 onClick={handleClose}
@@ -666,9 +666,9 @@ export function BookJobButton({
                 {labourLines.map((line) => (
                   <div
                     key={line.id}
-                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
+                    className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
                   >
-                    <div className="col-span-12 sm:col-span-6">
+                    <div className="col-span-2 sm:col-span-6">
                       <span className="mb-1 block text-xs text-slate-500">Work description</span>
                       <TextInput
                         aria-label="Work description"
@@ -677,7 +677,7 @@ export function BookJobButton({
                         onChange={(e) => updateLabourLine(line.id, { description: e.target.value })}
                       />
                     </div>
-                    <div className="col-span-5 sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <span className="mb-1 block text-xs text-slate-500">Hours worked</span>
                       <TextInput
                         aria-label="Hours worked"
@@ -690,7 +690,7 @@ export function BookJobButton({
                         onChange={(e) => updateLabourLine(line.id, { hours: Number(e.target.value) || 0 })}
                       />
                     </div>
-                    <div className="col-span-5 sm:col-span-3">
+                    <div className="col-span-1 sm:col-span-3">
                       <span className="mb-1 block text-xs text-slate-500">Rate / hour (£)</span>
                       <TextInput
                         aria-label="Hourly rate in pounds"
@@ -734,9 +734,9 @@ export function BookJobButton({
                 {partLines.map((line) => (
                   <div
                     key={line.id}
-                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
+                    className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
                   >
-                    <div className="col-span-12 sm:col-span-4">
+                    <div className="col-span-2 sm:col-span-4">
                       <span className="mb-1 block text-xs text-slate-500">Item name</span>
                       <TextInput
                         aria-label="Item name"
@@ -748,7 +748,7 @@ export function BookJobButton({
                         })}
                       />
                     </div>
-                    <div className="col-span-12 sm:col-span-3">
+                    <div className="col-span-2 sm:col-span-3">
                       <span className="mb-1 block text-xs text-slate-500">Existing stock item (optional)</span>
                       <Select aria-label="Existing stock item" value={line.partId ?? ""} onChange={(e) => selectPart(line.id, e.target.value)}>
                         <option value="">New item</option>
@@ -759,7 +759,7 @@ export function BookJobButton({
                         ))}
                       </Select>
                     </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <span className="mb-1 block text-xs text-slate-500">Quantity</span>
                       <TextInput
                         aria-label="Number of parts"
@@ -771,7 +771,7 @@ export function BookJobButton({
                         onChange={(e) => updatePartLine(line.id, { quantity: Number(e.target.value) || 1 })}
                       />
                     </div>
-                    <div className="col-span-6 sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <span className="mb-1 block text-xs text-slate-500">Price each (£)</span>
                       <TextInput
                         aria-label="Price per part in pounds"
@@ -816,7 +816,7 @@ export function BookJobButton({
 
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
-            <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
+            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
               <button type="button" onClick={() => { setError(null); setStep("booking"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"
@@ -903,9 +903,9 @@ export function BookJobButton({
                 {invoiceLines.map((li) => (
                   <div
                     key={li.id}
-                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
+                    className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
                   >
-                    <div className="col-span-12 sm:col-span-6">
+                    <div className="col-span-2 sm:col-span-6">
                       <TextInput
                         aria-label="Description"
                         placeholder="Description"
@@ -914,7 +914,7 @@ export function BookJobButton({
                         required
                       />
                     </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <TextInput
                         aria-label="Quantity"
                         type="number"
@@ -924,7 +924,7 @@ export function BookJobButton({
                         onChange={(e) => updateInvoiceLine(li.id, { quantity: Number(e.target.value) || 1 })}
                       />
                     </div>
-                    <div className="col-span-6 sm:col-span-3">
+                    <div className="col-span-1 sm:col-span-3">
                       <TextInput
                         aria-label="Unit price"
                         type="number"
@@ -990,7 +990,7 @@ export function BookJobButton({
 
             {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
-            <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
+            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
               <button type="button" onClick={() => { setError(null); setStep("items"); }} disabled={submitting} className="mr-auto rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
               <button
                 type="button"

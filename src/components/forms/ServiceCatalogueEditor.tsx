@@ -58,7 +58,7 @@ function AddServiceButton() {
           <FieldGroup label="Category" htmlFor="category" hint="Optional">
             <TextInput id="category" name="category" placeholder="e.g. Servicing" />
           </FieldGroup>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup label="Duration (mins)" htmlFor="defaultDurationMinutes">
               <TextInput id="defaultDurationMinutes" name="defaultDurationMinutes" type="number" min="1" defaultValue="60" />
             </FieldGroup>

@@ -15,8 +15,19 @@ export function GlobalSearch() {
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState | null>(null);
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const requestId = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (mobileOpen) inputRef.current?.focus();
+  }, [mobileOpen]);
+
+  function closeSearch() {
+    setOpen(false);
+    setMobileOpen(false);
+  }
 
   const currentTerm = query.trim();
   // Only trust searchState when it matches the query currently on screen —
@@ -50,7 +61,7 @@ export function GlobalSearch() {
   }, [query]);
 
   function goTo(id: string) {
-    setOpen(false);
+    closeSearch();
     setQuery("");
     setSearchState(null);
     router.push(`/customers/${id}`);
@@ -58,7 +69,7 @@ export function GlobalSearch() {
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
-      setOpen(false);
+      closeSearch();
     } else if (e.key === "Enter" && results.length > 0) {
       goTo(results[0].id);
     }
@@ -67,17 +78,28 @@ export function GlobalSearch() {
   const showPanel = open && query.trim().length >= 2;
 
   return (
-    <div className="relative hidden lg:block">
-      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-500 focus-within:border-accent-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-accent-500/10">
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => { setMobileOpen(true); setOpen(true); }}
+        aria-label="Search customers, vehicles and jobs"
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden"
+      >
+        <Search size={18} />
+      </button>
+      {mobileOpen ? <div className="fixed inset-0 z-50 bg-slate-950/40 lg:hidden" onClick={closeSearch} /> : null}
+      <div className={mobileOpen ? "fixed inset-x-3 top-3 z-[60] rounded-xl bg-white p-2 shadow-xl lg:static lg:p-0 lg:shadow-none" : "hidden lg:block"}>
+      <div className="relative z-50 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-500 focus-within:border-accent-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-accent-500/10">
         <Search size={15} className="shrink-0 text-slate-400" />
         <input
+          ref={inputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search customers, vehicles, jobs..."
-          className="w-56 bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+          className="min-h-9 min-w-0 flex-1 bg-transparent text-base text-slate-700 placeholder:text-slate-400 focus:outline-none lg:w-56 lg:text-sm"
         />
         {loading && query.trim().length >= 2 ? (
           <Loader2 size={14} className="shrink-0 animate-spin text-slate-400" />
@@ -86,8 +108,8 @@ export function GlobalSearch() {
 
       {showPanel ? (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-950/10">
+          <div className="fixed inset-0 z-40" onClick={closeSearch} />
+          <div className="absolute right-0 z-50 mt-2 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-950/10 lg:w-80">
             {results.length > 0 ? (
               results.map((r) => (
                 <button
@@ -130,6 +152,7 @@ export function GlobalSearch() {
           </div>
         </>
       ) : null}
+      </div>
     </div>
   );
 }

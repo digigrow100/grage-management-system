@@ -10,13 +10,13 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string }
   const { open } = useNavDrawer();
 
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+    <header className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3 sm:gap-3 sm:px-6 sm:py-4">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={open}
           aria-label="Open menu"
-          className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 md:hidden"
+          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 md:hidden"
         >
           <Menu size={18} />
         </button>
@@ -25,13 +25,13 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string }
             {title}
           </h1>
           {subtitle ? (
-            <p className="truncate text-xs text-slate-500 sm:text-sm">{subtitle}</p>
+            <p className="hidden truncate text-xs text-slate-500 sm:block sm:text-sm">{subtitle}</p>
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         <GlobalSearch />
-        <button className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-accent-500/40 hover:bg-accent-50 hover:text-accent-600">
+        <button className="hidden rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-accent-500/40 hover:bg-accent-50 hover:text-accent-600 sm:block">
           <Bell size={16} />
         </button>
         <GarageSwitcher />

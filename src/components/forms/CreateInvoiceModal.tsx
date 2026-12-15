@@ -308,9 +308,9 @@ export function CreateInvoiceButton({
               {lineItems.map((li) => (
                 <div
                   key={li.id}
-                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
+                  className="grid grid-cols-2 items-end gap-3 rounded-xl sm:grid-cols-12 border border-slate-200 bg-slate-50/60 p-2.5"
                 >
-                  <div className="col-span-12 sm:col-span-6">
+                  <div className="col-span-2 sm:col-span-6">
                     <TextInput
                       aria-label="Description"
                       placeholder="Description"
@@ -319,7 +319,7 @@ export function CreateInvoiceButton({
                       required
                     />
                   </div>
-                  <div className="col-span-4 sm:col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <TextInput
                       aria-label="Quantity"
                       type="number"
@@ -331,7 +331,7 @@ export function CreateInvoiceButton({
                       }
                     />
                   </div>
-                  <div className="col-span-6 sm:col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <TextInput
                       aria-label="Unit price"
                       type="number"
@@ -409,7 +409,7 @@ export function CreateInvoiceButton({
             </p>
           ) : null}
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4">
+          <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(15,23,42,.35)] backdrop-blur-sm [&>button]:min-h-11 [&>button]:flex-1 sm:sticky sm:inset-x-auto sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:flex-none">
             <button
               type="button"
               onClick={() => setOpen(false)}

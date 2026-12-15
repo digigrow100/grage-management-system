@@ -255,7 +255,7 @@ export function AddressAutocomplete({
         />
       </FieldGroup>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldGroup label="City" htmlFor={`${fieldId}-city`} required>
           <TextInput
             id={`${fieldId}-city`}
@@ -273,7 +273,7 @@ export function AddressAutocomplete({
         </FieldGroup>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldGroup label="Postcode" htmlFor={`${fieldId}-postcode`} required>
           <TextInput
             id={`${fieldId}-postcode`}
