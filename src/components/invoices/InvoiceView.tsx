@@ -229,7 +229,7 @@ export function InvoiceView({
               onClick={handleSend}
               disabled={sending || !customer?.email}
               title={!customer?.email ? "Add a customer email address before sending" : undefined}
-              className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60"
+              className="hidden items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 sm:flex"
             >
               {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               {sending ? "Sending..." : "Send to Client"}
@@ -239,7 +239,7 @@ export function InvoiceView({
             type="button"
             onClick={handleDownload}
             disabled={downloading}
-            className="flex items-center justify-center gap-2 rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60"
+            className="hidden items-center justify-center gap-2 rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white shadow-sm shadow-accent-600/30 transition-colors hover:bg-accent-700 disabled:opacity-60 sm:flex"
           >
             {downloading ? (
               <Loader2 size={15} className="animate-spin" />
@@ -291,6 +291,32 @@ export function InvoiceView({
           so the visible preview's CSS scaling never affects export quality/sizing. */}
       <div style={{ position: "fixed", top: 0, left: -9999, pointerEvents: "none" }} aria-hidden="true">
         <InvoicePaper ref={paperRef} invoice={invoice} customer={customer} vehicle={vehicle} totals={totals} garage={garage} />
+      </div>
+
+      <div className="h-16 sm:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-3 bottom-3 z-30 flex gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-lg sm:hidden">
+        {canManage && emailSendingEnabled && invoice.status !== "estimate" ? (
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={sending || !customer?.email}
+            title={!customer?.email ? "Add a customer email address before sending" : undefined}
+            aria-label="Send invoice to customer by email"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-600 px-2 py-2 text-[13px] font-medium text-white disabled:opacity-60"
+          >
+            {sending ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Send size={15} className="shrink-0" />}
+            {sending ? "Sending..." : "Email Customer"}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[13px] font-medium text-slate-700 disabled:opacity-60"
+        >
+          {downloading ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Download size={15} className="shrink-0" />}
+          {downloading ? "Preparing..." : "Download PDF"}
+        </button>
       </div>
     </>
   );
