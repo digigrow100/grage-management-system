@@ -97,7 +97,7 @@ export function VehicleFields({
 }) {
   return (
     <FieldSection title="Vehicle details">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <FieldGroup label="Make" htmlFor="make">
           <TextInput
             id="make"
@@ -113,7 +113,7 @@ export function VehicleFields({
           />
         </FieldGroup>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <FieldGroup label="Colour" htmlFor="colour">
           <TextInput
             id="colour"
@@ -135,7 +135,7 @@ export function VehicleFields({
           />
         </FieldGroup>
       </div>
-      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <FieldGroup label="Mileage" htmlFor="mileage">
           <TextInput
             id="mileage"

@@ -210,7 +210,7 @@ export function AddressAutocomplete({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("space-y-2.5", className)}>
       <FieldGroup
         label="Address line 1"
         htmlFor={`${fieldId}-line1`}
@@ -255,7 +255,7 @@ export function AddressAutocomplete({
         />
       </FieldGroup>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <FieldGroup label="City" htmlFor={`${fieldId}-city`} required>
           <TextInput
             id={`${fieldId}-city`}
@@ -273,7 +273,7 @@ export function AddressAutocomplete({
         </FieldGroup>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <FieldGroup label="Postcode" htmlFor={`${fieldId}-postcode`} required>
           <TextInput
             id={`${fieldId}-postcode`}

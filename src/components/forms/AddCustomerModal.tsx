@@ -606,7 +606,7 @@ export function AddCustomerButton({
 
             <FieldSection title="Personal details">
               {customerType === "individual" ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <FieldGroup label="First name" htmlFor="firstName" required>
                     <TextInput id="firstName" name="firstName" icon={User} required placeholder="James" defaultValue={customerDraft.firstName ?? ""} />
                   </FieldGroup>
@@ -758,14 +758,14 @@ export function AddCustomerButton({
               />
             ) : null}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               <FieldGroup label="Date" htmlFor="date" required>
                 <TextInput id="date" name="date" type="date" icon={CalendarClock} required defaultValue={bookingDraft.date ?? ""} />
               </FieldGroup>
               <FieldGroup label="Time" htmlFor="time" required>
                 <TextInput id="time" name="time" type="time" icon={Clock} required defaultValue={bookingDraft.time ?? "09:00"} />
               </FieldGroup>
-              <FieldGroup label="Duration (mins)" htmlFor="durationMinutes">
+              <FieldGroup label="Duration (mins)" htmlFor="durationMinutes" className="col-span-2 sm:col-span-1">
                 <TextInput
                   id="durationMinutes"
                   name="durationMinutes"

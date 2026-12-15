@@ -123,7 +123,7 @@ export function EditCustomerButton({ customer }: { customer: Customer }) {
           </FieldSection>
 
           {customerType === "individual" ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <FieldGroup label="First name" htmlFor="firstName" required>
                 <TextInput
                   id="firstName"

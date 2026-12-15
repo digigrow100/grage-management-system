@@ -56,17 +56,17 @@ export function Modal({
           maxWidth
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex items-center gap-3.5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-3">
             {Icon ? (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600">
-                <Icon size={19} />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-600">
+                <Icon size={17} />
               </span>
             ) : null}
             <div>
-              <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">{title}</h2>
               {subtitle ? (
-                <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
               ) : null}
             </div>
           </div>
@@ -79,7 +79,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 max-sm:pb-36">{children}</div>
+        <div ref={contentRef} className="form-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 max-sm:pb-32">{children}</div>
       </div>
     </div>,
     document.body

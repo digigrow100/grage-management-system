@@ -38,6 +38,48 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Keep text field names available after a value replaces the placeholder. */
+.field-group:has([data-compact-label]) {
+  position: relative;
+}
+
+.field-group:has([data-compact-label]) > .field-label-row {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 12px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.field-group:has([data-compact-icon]) > .field-label-row {
+  left: 36px;
+}
+
+.field-group:has([data-compact-label]) .field-label {
+  font-size: 10px;
+  line-height: 12px;
+  color: #64748b;
+  opacity: 0;
+}
+
+.field-group:has([data-compact-label]:not(:placeholder-shown)) .field-label {
+  opacity: 1;
+}
+
+.field-group:has([data-compact-label]) .field-hint {
+  display: none;
+}
+
+.field-group [data-compact-label]:not(:placeholder-shown) {
+  padding-top: 15px;
+  padding-bottom: 3px;
+}
+
+.form-modal-body form[class*="space-y-"] > :not(:first-child) {
+  margin-block-start: 0.75rem !important;
+}
+
 @keyframes modal-fade {
   from {
     opacity: 0;
