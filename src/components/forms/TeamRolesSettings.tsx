@@ -109,7 +109,7 @@ function TeamPanel({ data }: { data: TeamManagementData }) {
                 type="button"
                 disabled={pending || !email || !roleId}
                 onClick={invite}
-                className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+                className="min-w-24 justify-self-end rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
               >
                 {pending ? "Adding..." : "Add User"}
               </button>

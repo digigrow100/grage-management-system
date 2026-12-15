@@ -69,7 +69,7 @@ export function OpeningHoursEditor({ openingHours }: { openingHours: GarageOpeni
         {days.map((d) => (
           <div
             key={d.weekday}
-            className="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-100 p-2.5 sm:grid-cols-[110px_auto_1fr_1fr]"
+            className="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-100 p-2.5 sm:grid-cols-2 lg:grid-cols-[110px_auto_minmax(0,1fr)_minmax(0,1fr)]"
           >
             <span className="text-sm font-medium text-slate-700">{WEEKDAY_LABELS[d.weekday]}</span>
             <div className="flex gap-3 text-xs text-slate-600">
